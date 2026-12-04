@@ -141,7 +141,32 @@ body.play{overflow:hidden;height:100dvh}body.play header,body.play #panel{displa
 .rt{margin-bottom:8px}
 @media(max-width:600px){.sub{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:minmax(0,1fr)}h1{font-size:26px}.cnt strong{font-size:17px}.acts button{min-height:74px;font-size:12px}.acts img{width:38px;height:38px}.acts{gap:6px}}
 @media(prefers-reduced-motion:reduce){#feed span,.pop{animation-duration:.01s}}
-</style></head><body>
+
+/* 꾸미기 화면: 무대는 크게, 카테고리는 옆 바 */
+body.cust #stage{position:fixed;left:0;top:0;right:440px;bottom:0;height:auto;min-height:0}
+body.cust header{position:fixed;left:0;top:0;right:440px;z-index:6;padding:12px 18px 22px;margin:0;max-width:none;background:linear-gradient(light-dark(rgba(255,247,234,.92),rgba(23,21,26,.9)) 55%,transparent);pointer-events:none}
+body.cust #panel{position:fixed;right:0;top:0;bottom:0;width:440px;max-width:none;margin:0;padding:0;overflow-y:auto;background:var(--card);border-left:2px solid var(--line);box-shadow:-6px 0 24px rgba(59,36,20,.08)}
+body.cust #cust{display:grid;grid-template-columns:86px minmax(0,1fr);min-height:100%}
+body.cust #cust>.tabs{grid-column:1;grid-row:1/span 20;position:sticky;top:0;align-self:start;height:100dvh;display:flex;flex-direction:column;gap:8px;margin:0;padding:14px 8px;border-radius:0;background:var(--line)}
+body.cust #cust>.tabs button{min-height:76px;border-radius:16px;font-size:13px;font-weight:800;line-height:1.25;padding:6px 4px;white-space:normal;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+body.cust #cust>.tabs button::before{font-size:24px;line-height:1}
+body.cust #cust>.tabs [data-t=base]::before{content:"📋"}body.cust #cust>.tabs [data-t=face]::before{content:"💇"}body.cust #cust>.tabs [data-t=wear]::before{content:"👔"}body.cust #cust>.tabs [data-t=me]::before{content:"🥊"}
+body.cust #cust>:not(.tabs){grid-column:2;padding-left:16px;padding-right:16px}
+body.cust #cust>[data-tab]{padding-top:16px}
+body.cust #cust .grid2{grid-template-columns:minmax(0,1fr)}
+body.cust #enter{position:sticky;bottom:12px;z-index:2;align-self:end;margin:12px 16px 0;width:auto}
+body.cust #cust>.note{padding-bottom:18px}
+@media(max-width:860px){
+ body.cust #stage{right:0;bottom:auto;height:44vh;height:44dvh}
+ body.cust header{right:0;padding:8px 14px 16px}body.cust header small{display:none}
+ body.cust #panel{position:static;width:auto;margin-top:44vh;margin-top:44dvh;border-left:0;box-shadow:none;overflow:visible}
+ body.cust #cust{display:block}
+ body.cust #cust>.tabs{position:sticky;top:44dvh;z-index:4;height:auto;flex-direction:row;padding:6px;overflow-x:auto}
+ body.cust #cust>.tabs button{min-height:56px;flex:1 0 76px;font-size:12px}
+ body.cust #cust>.tabs button::before{font-size:20px}
+ body.cust #enter{bottom:10px;display:block;width:calc(100% - 32px)}
+}
+</style></head><body class="cust">
 <header><h1>멍석말이</h1><small>오늘의 진상, 광장에서 공개망신 · 다 같이 털고 퇴근 · <b id="hcd"></b></small></header>
 <div id="stage"><div id="load">광장 불 켜는 중…</div>
  <div class="hud" id="hud" hidden>
@@ -650,7 +675,7 @@ function doPose(p){if(mode!=='play'||done)return;audio();if(!tgt){toast('진상 
 function finish(){done=true;myD.pose={p:'bow',t0:clock.elapsedTime,dur:4};$('#dmsg').textContent=`${cfg.name||'내 진상'} · 내가 ${mineN}번, 다 같이 ${myD.hits}번 털어서 스트레스 0`;$('#done').classList.add('show');
  burst(headOf(myD).add(new V(0,1.5,0)),70,()=>pick(['#ffd23f','#ff6b5b','#7cc3ff','#7bd88f','#ff8fab']),true);[523,659,784,1046].forEach((f,i)=>tone(f,f,.18,'triangle',.12,i*.12))}
 function reset(){done=false;stress=100;mineN=0;myD.hits=0;updateDamage(myD);if(myD.dd){myD.P.head.remove(myD.dd.m);myD.dd=null}while(myD.P.cream.children.length)myD.P.cream.remove(myD.P.cream.children[0]);(myD.notes||[]).forEach(m=>myD.P.head.remove(m));myD.notes=[];myD.pluck=0;myD.bald=0;while(myD.P.cream.children.length)myD.P.cream.remove(myD.P.cream.children[0]);$('#done').classList.remove('show');hud()}
-function setMode(m){mode=m;document.body.classList.toggle('play',m==='play');$('#cust').hidden=m!=='cust';$('#play').hidden=m!=='play';$('#hud').hidden=m!=='play';$('#joy').hidden=m!=='play';setZoom(curZ());['#rkb','#mnb','#acts2','#tgt','#pnb','#tnb'].forEach(s=>$(s).hidden=m!=='play');ultUI();$('#mpop').hidden=true;$('#ppop').hidden=true;$('#tpop').hidden=true;hud();requestAnimationFrame(fit)}
+function setMode(m){mode=m;document.body.classList.toggle('play',m==='play');document.body.classList.toggle('cust',m==='cust');$('#cust').hidden=m!=='cust';$('#play').hidden=m!=='play';$('#hud').hidden=m!=='play';$('#joy').hidden=m!=='play';setZoom(curZ());['#rkb','#mnb','#acts2','#tgt','#pnb','#tnb'].forEach(s=>$(s).hidden=m!=='play');ultUI();$('#mpop').hidden=true;$('#ppop').hidden=true;$('#tpop').hidden=true;hud();requestAnimationFrame(fit)}
 
 // ---------- melee ----------
 const MEL={jab:{w:'잽!',dmg:4,n:'잽',g:6},jab2:{w:'잽잽!',dmg:4,n:'잽',g:6},straight:{w:'원투!',dmg:6,n:'스트레이트',g:8},hook:{w:'훅!',dmg:6,n:'훅',g:8},upper:{w:'어퍼컷!!',dmg:9,n:'어퍼컷',g:12},hammer:{w:'뿅!!',dmg:12,n:'뿅망치',g:15},lowkick:{w:'빡!',dmg:6,n:'로우킥',g:8},ult:{w:'필살!!',dmg:25,n:'필살기',g:0},punch:{w:'퍽!',dmg:4,n:'펀치',g:6},punch2:{w:'퍽!',dmg:4,n:'펀치',g:6}};
