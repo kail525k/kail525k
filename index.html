@@ -7,7 +7,6 @@
 <meta property="og:description" content="내가 만든 가상 진상을 광장에 세우고 다 같이 털고 퇴근해요">
 <meta property="og:image" content="/img/bg.jpg">
 <meta name="theme-color" content="#ffd23f">
-
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -124,7 +123,7 @@ input[type=text],input[type=time]{width:100%;min-height:46px;font-size:16px;bord
 body.play #combo{top:88px}
 .pop.big{font-size:24px;color:#fff;-webkit-text-stroke:1.3px var(--out)}.pop.k-hammer{color:#ff6b5b}.pop.k-balloon{color:#7cc3ff}.pop.k-pie{color:#fff6e0}.pop.k-docs{color:#ffd23f}.pop.k-plane{color:#c9a0dc}
 .pop.crit{font-size:26px;color:#ff3b3b;-webkit-text-stroke:1px #fff}
-body.play #stage{height:min(82vh,780px)}
+body.play{overflow:hidden;height:100dvh}body.play header,body.play #panel{display:none}body.play #stage{height:100vh;height:100dvh;min-height:0}
 @media(max-width:760px){body.play header{display:none}body.play #stage{height:100vh;height:100dvh;min-height:460px}}
 #rank{position:absolute;inset:0;z-index:6;background:rgba(59,36,20,.4);display:grid;place-items:center;padding:12px}
 .rk{background:var(--card);color:var(--ink);border:2px solid var(--out);border-radius:20px;box-shadow:0 5px 0 var(--out);width:min(100%,420px);max-height:100%;overflow:auto;padding:14px}
@@ -552,7 +551,7 @@ let myIdx=ri(SLOTS.length);
 const myD=makeDummy('me',cfg,SLOTS[myIdx][0],SLOTS[myIdx][1],{owner:'me',kind:'me',tag:$('#tag')});
 picket(myD,cfg.rs,cleanReason(cfg.rt));myD.lines=()=>lines();myD.ap=()=>cfg.type>=0?TYPES[cfg.type].ap:[];
 const meCfg=(()=>{try{const v=JSON.parse(localStorage.getItem('tgk-me')||'null');if(v)return cleanCfg(v)}catch(e){}const c=randCfg();try{localStorage.setItem('tgk-me',JSON.stringify(c))}catch(e){}return c})();
-const sp=new V(myD.x,0,myD.z).multiplyScalar(.72);
+const sp=new V(myD.x,0,myD.z).multiplyScalar(Math.max(.3,1-2.3/Math.hypot(myD.x,myD.z)));
 let me=makeWalker(meCfg,sp.x,sp.z,'나','me');me.tag.textContent='나';let custMe=false;
 function saveMe(){try{localStorage.setItem('tgk-me',JSON.stringify(meCfg))}catch(e){}}
 function rebuildMe(){S.remove(me.P.g);me.P=buildChar(meCfg);me.P.g.scale.setScalar(.82);if(typeof held!=='undefined')me.P.arms[1].add(held);if(typeof gloves!=='undefined')gloves.forEach((g,i)=>me.P.arms[i].add(g));sendPresence(true)}
