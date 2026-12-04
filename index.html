@@ -619,8 +619,11 @@ function cream(d){const n=new V(rand(-.5,.5),rand(-.3,.3),1).normalize(),b=new T
  b.quaternion.setFromUnitVectors(V0,n);b.scale.set(rand(.8,1.3),rand(.8,1.2),.5);d.P.cream.add(b);if(d.P.cream.children.length>6)d.P.cream.remove(d.P.cream.children[0])}
 // ---------- sound ----------
 let ac=null,muted=false;
-function audio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
-function tone(f1,f2,d,type='square',v=.12,at=0){if(!ac||muted)return;const t0=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f1,t0);o.frequency.exponentialRampToValueAtTime(f2,t0+d);g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.001,t0+d);o.connect(g).connect(ac.destination);o.start(t0);o.stop(t0+d)}
+const SFXB={};let sfxLoaded=false,toneMute=false;
+function loadSfx(){if(sfxLoaded||!ac)return;sfxLoaded=true;['jab','heavy','bonk','splash','pie','paper','ult'].forEach(n=>{fetch('sfx/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).then(buf=>{if(buf)SFXB[n]=buf}).catch(()=>{})})}
+function sfx(n,v=1,rate=1){const b=SFXB[n];if(!b||!ac||muted)return false;try{const s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=rate*(.93+Math.random()*.14);const g=ac.createGain();g.gain.value=v;s.connect(g).connect(ac.destination);s.start()}catch(e){return false}return true}
+function audio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();loadSfx()}catch(e){}}
+function tone(f1,f2,d,type='square',v=.12,at=0){if(!ac||muted||toneMute)return;const t0=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f1,t0);o.frequency.exponentialRampToValueAtTime(f2,t0+d);g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.001,t0+d);o.connect(g).connect(ac.destination);o.start(t0);o.stop(t0+d)}
 function noise(d,f,typ='lowpass',v=.3){if(!ac||muted)return;const n=ac.sampleRate*d|0,b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);
  const s=ac.createBufferSource();s.buffer=b;const fl=ac.createBiquadFilter();fl.type=typ;fl.frequency.value=f;const g=ac.createGain();g.gain.value=v;s.connect(fl).connect(g).connect(ac.destination);s.start()}
 const SFX={hammer:v=>tone(900,140,.28,'square',.12*v),balloon:v=>noise(.4,900,'lowpass',.3*v),pie:v=>{noise(.2,500,'lowpass',.3*v);tone(220,90,.2,'sine',.2*v)},docs:v=>{noise(.5,2500,'highpass',.2*v);tone(120,50,.3,'sine',.3*v)},plane:v=>tone(1300,500,.15,'triangle',.1*v)};
@@ -646,7 +649,7 @@ function wetFace(d){if(!d.wetM){const m=new THREE.Mesh(new THREE.SphereGeometry(
 function creamFace(d){const first=!d.P.cream.children.length,n=new V(first?0:rand(-.35,.35),first?-.02:rand(-.25,.25),1).normalize(),b=new THREE.Mesh(BLOB,CREAM);b.position.copy(n).multiplyScalar(HR-.02);b.quaternion.setFromUnitVectors(V0,n);
  b.scale.set(first?2.6:rand(1,1.5),first?2.2:rand(.9,1.3),.55);d.P.cream.add(b);for(let i=0;i<2;i++){const dr=new THREE.Mesh(BLOB,CREAM);dr.position.copy(n).multiplyScalar(HR-.03).add(new V(rand(-.15,.15),-.2-rand(0,.12),0));dr.scale.set(.35,rand(.8,1.4),.35);d.P.cream.add(dr)}
  while(d.P.cream.children.length>14)d.P.cream.remove(d.P.cream.children[0])}
-function impact(d,k,p,src,who){const T=clock.elapsedTime,r=d.rx,mine=src==='me',crit=mine&&Math.random()<.15,big=mine?1.6:1;
+function impact(d,k,p,src,who){toneMute=sfx({balloon:'splash',pie:'pie',docs:'paper',plane:'paper',hammer:'bonk'}[k]||'jab',src==='me'?1:.4,k==='plane'?1.35:1);const T=clock.elapsedTime,r=d.rx,mine=src==='me',crit=mine&&Math.random()<.15,big=mine?1.6:1;
  r.kb=T;d.hurtT=T;
  d.cover=T+.05;d.hshake=T;d.hsnap={t:T,x:-.45,y:0,z:rand(-.2,.2)};
  if(k==='balloon'){wetFace(d);burst(p.clone().add(new V(0,-.3,0)),20,'#a8dcff');say(d,true)}
@@ -703,7 +706,8 @@ function melee(force){if(mode!=='play'||done)return;audio();if(!tgt){toast('ì§„ì
  if(k==='hammer'){const L=Math.hypot(dx,dz)||1;tgt.bonk={t0:T+delay-.12,hx:-dx/L,hz:-dz/L}}
  if(room){hitSeq++;lastHit={t:tgt===myD?(myPeer||'me'):tgt.owner,k:'m.'+k,n:hitSeq};sendPresence(true)}ultUI()}
 function P_y(d){return d.P.g.rotation.y}
-function meleeHit(d,k,src,who){if(!dummies.includes(d)||!MEL[k])return;const T=clock.elapsedTime,r=d.rx,mine=src==='me',H=headOf(d),crit=mine&&(k==='hammer'||k==='upper')&&Math.random()<.2;
+const SFXK={jab:'jab',jab2:'jab',punch:'jab',punch2:'jab',flurry:'jab',straight:'heavy',hook:'heavy',upper:'heavy',body:'heavy',smash:'heavy',hammer:'bonk',ult:'ult'};
+function meleeHit(d,k,src,who){if(!dummies.includes(d)||!MEL[k])return;toneMute=sfx(SFXK[k]||'heavy',src==='me'?(k==='flurry'?.6:1):.4,k==='smash'||k==='upper'?.85:1);const T=clock.elapsedTime,r=d.rx,mine=src==='me',H=headOf(d),crit=mine&&(k==='hammer'||k==='upper')&&Math.random()<.2;
  d.hurtT=T;const sd=Math.random()<.5?1:-1,FH=H.clone().add(new V(Math.sin(P_y(d))*HR*.8,0,Math.cos(P_y(d))*HR*.8));
  if(k==='jab'||k==='jab2'||k==='punch'||k==='punch2'){d.hsnap={t:T,x:-.4,y:0,z:.08*sd};r.sq=T-.5;burst(FH,mine?8:4,()=>pick(['#ffd23f','#ffffff']));tone(300,110,.07,'square',.22)}
  if(k==='straight'){d.hsnap={t:T,x:-.75,y:0,z:0};r.kb=T;burst(FH,12,()=>pick(['#ffd23f','#ffffff','#ff6b5b']));tone(200,70,.12,'square',.28)}
@@ -950,7 +954,7 @@ function poseWalker(w,t){const P=w.P,ph=t*11,hop=t-w.hop;P.arms.forEach(m=>m.sca
 function place(el,p,dy){const[x,y,z]=toScreen(p.clone().add(new V(0,dy,0)));const far=C.position.distanceTo(p)>70;
  if(z>1||far||x<-60||x>st.clientWidth+60){el.style.display='none';return}el.style.display='';el.style.left=x+'px';el.style.top=y+'px'}
 function loop(){requestAnimationFrame(loop);try{step()}catch(err){console.error(err);try{R.render(S,C)}catch(_){}}}
-function step(){
+function step(){toneMute=false;
  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
  if(t<hitStop){R.render(S,C);return}
  if(mode==='cust'&&custMe)me.yaw=Math.atan2(-me.x,-me.z)+yaw;
