@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>남의 고기 계속 뒤집기</title>
+<meta name="description" content="회식 때 부장님이 굽는 고기를 계속 뒤집으면 생기는 일. 설치 없이 바로 하는 1~2분짜리 게임.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="고깃집에서 남이 굽는 고기 계속 뒤집기">
+<meta property="og:description" content="그냥 만들어 봤습니다. 설치 없이 바로 됩니다.">
+<meta property="og:image" content="https://gogi-flip.vercel.app/og.jpg">
+<meta property="og:image:width" content="1000">
+<meta property="og:image:height" content="525">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon-48.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#143f3a">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--red:#d92b1f;--cream:#fff3d9;--ink:#2a1410;--teal:#1f7a70}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--teal);color:var(--ink);font:700 16px/1.45 'IBM Plex Sans KR',sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+h1,h2,.big,#n{font-family:'Black Han Sans','IBM Plex Sans KR',sans-serif;font-weight:400;margin:0;line-height:1.08}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:48px;border-radius:12px;padding:10px 22px;background:var(--cream)}
+button:focus-visible{outline:4px solid #ffd23e;outline-offset:3px}
+button.go{background:var(--red);color:#fff;font:400 24px/1 'Black Han Sans',sans-serif;box-shadow:0 5px 0 #8e150d}
+button.go:active{transform:translateY(4px);box-shadow:0 1px 0 #8e150d}
+[hidden]{display:none!important}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+#ui{position:absolute;inset:0;pointer-events:none;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#ui button{pointer-events:auto}
+#hud{display:flex;justify-content:space-between;align-items:flex-start;padding:12px 14px;gap:10px}
+#cnt{background:var(--cream);border-radius:12px;padding:6px 14px 8px;text-align:center;font-size:13px;line-height:1.2}
+#n{font-size:32px;display:block;color:var(--red)}
+#goal{background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;text-align:center;font-size:16px;margin-top:4px}
+#goal:empty{visibility:hidden}
+#snd{min-height:44px;padding:6px 12px;font-size:14px}
+.bub{position:absolute;left:0;top:0;background:#fff;border-radius:16px;padding:9px 15px;font-size:clamp(16px,2.4cqw,22px);line-height:1.3;max-width:250px;width:max-content;word-break:keep-all;text-align:center;will-change:transform}
+.bub::after{content:'';position:absolute;left:50%;bottom:-11px;margin-left:-9px;border:solid transparent;border-width:12px 9px 0;border-top-color:#fff}
+.bub.mad{background:var(--red);color:#fff;font-size:clamp(20px,3cqw,28px)}.bub.mad::after{border-top-color:var(--red)}
+#call{position:absolute;left:0;right:0;top:27%;text-align:center;font-size:clamp(42px,9cqw,92px);color:#fff;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;padding:0 12px}
+#call.pop{animation:pop .35s cubic-bezier(.2,1.8,.4,1)}
+@keyframes pop{from{transform:scale(.3) rotate(-6deg)}}
+#hint{position:absolute;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--cream);border-radius:99px;padding:10px 22px;width:max-content;max-width:92%;text-align:center}
+#own{position:absolute;right:0;top:44%;background:var(--red);color:#fff;border-radius:14px 0 0 14px;padding:8px 14px;font-size:15px}
+#boss{position:absolute;left:50%;top:84px;transform:translateX(-50%);width:min(460px,88%);text-align:center;color:#fff}
+#boss b{font:400 22px/1.2 'Black Han Sans',sans-serif;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}
+.bar{height:16px;border-radius:9px;background:var(--ink);border:3px solid var(--ink);overflow:hidden}.bar i{display:block;height:100%;background:#ff8a7a;border-radius:6px}
+#hp{display:flex;gap:5px;justify-content:center;margin-top:7px}#hp i{width:26px;height:12px;border-radius:5px;background:#ffd23e;border:2px solid var(--ink)}#hp i.x{background:#5b3a33}
+#mash{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);width:min(420px,84%)}#mash .bar{height:30px;border-radius:16px}#mash i{background:#ffd23e}
+.oil{position:absolute;border-radius:47% 53% 60% 40%;background:rgba(240,176,40,.72);transition:opacity 1.6s}
+.pow{position:absolute;left:0;top:0;font:400 clamp(34px,5cqw,58px)/1 'Black Han Sans',sans-serif;color:#ffd23e;-webkit-text-stroke:8px var(--ink);paint-order:stroke fill}
+#flash{position:absolute;inset:0;background:#fff;opacity:0}
+#title{pointer-events:none;position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;padding:max(5cqh,20px) 16px max(5cqh,22px)}
+#title h1{font-size:clamp(38px,8.4cqw,88px);color:#fff;-webkit-text-stroke:12px var(--ink);paint-order:stroke fill}
+#title h1 span{display:block}
+#title p{margin:12px 0 0;background:var(--cream);border-radius:10px;padding:5px 14px;display:inline-block}
+#title .go{font-size:30px;padding:17px 44px;min-height:64px}
+#end{position:absolute;inset:0;display:grid;place-items:center;background:rgba(42,20,16,.62);padding:14px;pointer-events:auto}
+#card{background:var(--cream);width:min(430px,100%);border-radius:6px;padding:22px 22px 20px;text-align:center}
+#card h2{font-size:38px;color:var(--red);margin:4px 0 6px}
+#card p{margin:0}
+#card dl{margin:14px 0;border-block:3px dashed var(--ink);padding:8px 0;display:grid;grid-template-columns:1fr auto;gap:3px 12px;text-align:left;font-size:16px}
+#card dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+#btns{display:flex;gap:10px;margin-top:14px}#btns button{flex:1;padding:10px 8px;font-size:19px}#copy{background:var(--ink);color:#fff}
+#load{position:absolute;inset:auto 0 45%;text-align:center;color:#fff;font-size:20px}
+@container(max-width:480px){#boss{top:98px}#goal{font-size:14px;padding:9px 11px}.bub{max-width:200px}}
+@container(max-height:480px){#title h1{font-size:44px}#card dl{margin:8px 0;padding:4px 0}#card{padding:10px 20px}#card h2{font-size:28px}#btns{margin-top:8px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+#cnt,#snd{white-space:nowrap;flex:none}#title .go{white-space:nowrap;font-size:clamp(23px,7.4cqw,30px);padding:17px 28px}#title p{font-size:clamp(13px,3.9cqw,16px);word-break:keep-all}#hint{word-break:keep-all;font-size:clamp(14px,4.1cqw,16px)}
+/* 세로 휴대폰 화면: 휴대폰에서는 꽉 차게, 넓은 화면에서는 가운데 세로 칸으로 */
+#app{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:100%;overflow:hidden;container-type:size}
+@media(min-aspect-ratio:5/8){body{background:#143f3a}#app{top:14px;bottom:14px;width:max(300px,calc((100vh - 28px)*.5625));border-radius:30px;box-shadow:0 0 0 8px #2a1410}}
+</style>
+</head>
+<body>
+<main id="app">
+<canvas id="c" aria-label="고깃집. 고기를 누르거나 스페이스 키로 뒤집으세요."></canvas>
+<p id="load">숯불 넣는 중…</p>
+<div id="ui">
+ <div id="flash"></div>
+ <div id="hud" hidden>
+  <div id="cnt"><span id="n">0</span>번 뒤집음</div>
+  <div id="goal" role="status"></div>
+  <button id="snd" aria-pressed="true">소리 켬</button>
+ </div>
+ <div id="bubs"></div>
+ <div id="boss" hidden><b>삼겹살 대왕</b><div class="bar"><i id="bh"></i></div><div id="hp" aria-label="남은 체력"></div></div>
+ <div id="own" hidden></div>
+ <div id="call" class="big" hidden></div>
+ <div id="mash" hidden><div class="bar"><i id="mg"></i></div></div>
+ <div id="hint" hidden></div>
+ <div id="title" hidden>
+  <div><h1><span>고깃집에서</span> <span>남이 굽는 고기</span> <span>계속 뒤집기</span></h1><p>집게는 부장님이 잡았습니다. 원칙적으로는.</p></div>
+  <button class="go" id="start">한 번만 뒤집어 보기</button>
+ </div>
+ <div id="end" hidden><div id="card">
+  <p id="e0"></p><h2 id="e1"></h2><p id="e2"></p><dl id="e3"></dl><p id="e4"></p>
+  <div id="btns"><button id="copy">기록 복사</button><button class="go" id="again">또 뒤집기</button></div>
+ </div></div>
+</div>
+</main>
+<script src="three.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
