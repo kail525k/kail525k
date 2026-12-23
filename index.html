@@ -69,6 +69,10 @@ button.go:active{transform:translateY(4px);box-shadow:0 1px 0 #8e150d}
 @container(max-height:480px){#title h1{font-size:44px}#card dl{margin:8px 0;padding:4px 0}#card{padding:10px 20px}#card h2{font-size:28px}#btns{margin-top:8px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 #cnt,#snd{white-space:nowrap;flex:none}#title .go{white-space:nowrap;font-size:clamp(23px,7.4cqw,30px);padding:17px 28px}#title p{font-size:clamp(13px,3.9cqw,16px);word-break:keep-all}#hint{word-break:keep-all;font-size:clamp(14px,4.1cqw,16px)}
+#menu{display:grid;gap:10px;justify-items:center}#fly1,#alt{pointer-events:auto;background:#ffd23e;font:400 20px/1 'Black Han Sans',sans-serif;box-shadow:0 4px 0 #b98a10;padding:12px 24px}#alt{width:100%;margin-top:14px}
+#dist{position:absolute;left:0;right:0;top:78px;text-align:center;font-size:clamp(52px,17cqw,84px);color:#fff;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;font-variant-numeric:tabular-nums}
+#tap{position:absolute;left:50%;top:calc(92px + clamp(52px,17cqw,84px));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:99px;padding:5px 16px;font-size:15px;white-space:nowrap}
+#pw{position:absolute;left:50%;top:84px;transform:translateX(-50%);width:min(420px,84%)}#pw .bar{height:26px;border-radius:14px}#pw i{background:linear-gradient(90deg,#ffd23e,#ff5a14);border-radius:12px}
 /* 세로 휴대폰 화면: 휴대폰에서는 꽉 차게, 넓은 화면에서는 가운데 세로 칸으로 */
 #app{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:100%;overflow:hidden;container-type:size}
 @media(min-aspect-ratio:5/8){body{background:#143f3a}#app{top:14px;bottom:14px;width:max(300px,calc((100vh - 28px)*.5625));border-radius:30px;box-shadow:0 0 0 8px #2a1410}}
@@ -88,20 +92,24 @@ button.go:active{transform:translateY(4px);box-shadow:0 1px 0 #8e150d}
  <div id="bubs"></div>
  <div id="boss" hidden><b>삼겹살 대왕</b><div class="bar"><i id="bh"></i></div><div id="hp" aria-label="남은 체력"></div></div>
  <div id="own" hidden></div>
+ <div id="dist" class="big" hidden></div><div id="tap" hidden></div>
+ <div id="pw" hidden><div class="bar"><i id="pg"></i></div></div>
  <div id="call" class="big" hidden></div>
  <div id="mash" hidden><div class="bar"><i id="mg"></i></div></div>
  <div id="hint" hidden></div>
  <div id="title" hidden>
   <div><h1><span>고깃집에서</span> <span>남이 굽는 고기</span> <span>계속 뒤집기</span></h1><p>집게는 부장님이 잡았습니다. 원칙적으로는.</p></div>
-  <button class="go" id="start">한 번만 뒤집어 보기</button>
+  <div id="menu"><button class="go" id="start">한 번만 뒤집어 보기</button><button id="fly1">부장님 날려 보내기</button></div>
  </div>
  <div id="end" hidden><div id="card">
   <p id="e0"></p><h2 id="e1"></h2><p id="e2"></p><dl id="e3"></dl><p id="e4"></p>
   <div id="btns"><button id="copy">기록 복사</button><button class="go" id="again">또 뒤집기</button></div>
+  <button id="alt">부장님 날려 보내기</button>
  </div></div>
 </div>
 </main>
 <script src="three.min.js"></script>
-<script src="game.js"></script>
+<script src="sfx.js?v=20261223b"></script>
+<script src="game.js?v=20261223b"></script>
 </body>
 </html>
