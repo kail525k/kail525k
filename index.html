@@ -6,7 +6,7 @@
 <meta name="description" content="회식 때 부장님이 굽는 고기를 계속 뒤집으면 생기는 일. 설치 없이 바로 하는 1~2분짜리 게임.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="고깃집에서 남이 굽는 고기 계속 뒤집기">
-<meta property="og:description" content="그냥 만들어 봤습니다. 설치 없이 바로 됩니다.">
+<meta property="og:description" content="상사를 골라 집게로 칼싸움. 설치 없이 바로 됩니다.">
 <meta property="og:image" content="https://gogi-flip.vercel.app/og.jpg">
 <meta property="og:image:width" content="1000">
 <meta property="og:image:height" content="525">
@@ -73,6 +73,14 @@ button.go:active{transform:translateY(4px);box-shadow:0 1px 0 #8e150d}
 #dist{position:absolute;left:0;right:0;top:78px;text-align:center;font-size:clamp(52px,17cqw,84px);color:#fff;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;font-variant-numeric:tabular-nums}
 #tap{position:absolute;left:50%;top:calc(92px + clamp(52px,17cqw,84px));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:99px;padding:5px 16px;font-size:15px;white-space:nowrap}
 #pw{position:absolute;left:50%;top:84px;transform:translateX(-50%);width:min(420px,84%)}#pw .bar{height:26px;border-radius:14px}#pw i{background:linear-gradient(90deg,#ffd23e,#ff5a14);border-radius:12px}
+#dw{position:absolute;left:50%;top:84px;transform:translateX(-50%);width:min(420px,84%);text-align:center;color:#fff}#dw b{font:400 20px/1.2 'Black Han Sans',sans-serif;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}#dw i{background:#ff5a3c;transition:width .12s}
+#ink{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,rgba(20,8,6,.12) 0 26%,rgba(20,8,6,.84) 74%);border:solid #140806;border-width:9cqh 0}
+.cut{position:absolute;left:0;top:0;height:16px;background:#fff;clip-path:polygon(0 50%,62% 0,100% 50%,62% 100%);filter:drop-shadow(0 0 6px #ffd23e);transform-origin:0 50%}.cut.big{height:30px}
+#menu{width:min(360px,100%)}#two{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}#two button{background:#ffd23e;font:400 clamp(17px,5cqw,20px)/1 'Black Han Sans',sans-serif;box-shadow:0 4px 0 #b98a10;padding:12px 6px;white-space:nowrap}#title #start{width:100%}
+#pickb{min-height:44px;padding:8px 18px;font-size:15px;background:var(--ink);color:#fff}
+#pick{position:absolute;inset:auto 0 0;padding:14px;display:grid;place-items:center;pointer-events:auto}#pc{background:var(--cream);width:min(400px,100%);border-radius:18px;padding:16px;display:grid;gap:12px}
+.pr{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pr label{display:grid;gap:4px;font-size:14px}#pick select{font:700 17px/1 'IBM Plex Sans KR',sans-serif;min-height:46px;border:3px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);padding:0 10px;width:100%}
+#pt{display:grid;gap:8px;word-break:keep-all}#pt button{display:grid;grid-template-columns:104px 1fr;align-items:center;gap:8px;text-align:left;padding:8px 14px;background:#fff;border:3px solid transparent;font-size:14px;line-height:1.25}#pt b{font:400 18px/1.1 'Black Han Sans',sans-serif}#pt button[aria-pressed=true]{border-color:var(--red)}
 /* 세로 휴대폰 화면: 휴대폰에서는 꽉 차게, 넓은 화면에서는 가운데 세로 칸으로 */
 #app{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:100%;overflow:hidden;container-type:size}
 @media(min-aspect-ratio:5/8){body{background:#143f3a}#app{top:14px;bottom:14px;width:max(300px,calc((100vh - 28px)*.5625));border-radius:30px;box-shadow:0 0 0 8px #2a1410}}
@@ -93,14 +101,18 @@ button.go:active{transform:translateY(4px);box-shadow:0 1px 0 #8e150d}
  <div id="boss" hidden><b>삼겹살 대왕</b><div class="bar"><i id="bh"></i></div><div id="hp" aria-label="남은 체력"></div></div>
  <div id="own" hidden></div>
  <div id="dist" class="big" hidden></div><div id="tap" hidden></div>
+ <div id="ink" hidden></div><div id="dw" hidden><b id="dn">부장님 기세</b><div class="bar"><i id="dg"></i></div></div>
  <div id="pw" hidden><div class="bar"><i id="pg"></i></div></div>
  <div id="call" class="big" hidden></div>
  <div id="mash" hidden><div class="bar"><i id="mg"></i></div></div>
  <div id="hint" hidden></div>
  <div id="title" hidden>
-  <div><h1><span>고깃집에서</span> <span>남이 굽는 고기</span> <span>계속 뒤집기</span></h1><p>집게는 부장님이 잡았습니다. 원칙적으로는.</p></div>
-  <div id="menu"><button class="go" id="start">한 번만 뒤집어 보기</button><button id="fly1">부장님 날려 보내기</button></div>
+  <div><h1><span>고깃집에서</span> <span>남이 굽는 고기</span> <span>계속 뒤집기</span></h1><p id="sub"></p></div>
+  <div id="menu"><button class="go" id="start">한 번만 뒤집어 보기</button><div id="two"><button id="duel1">집게 칼싸움</button><button id="fly1">날려 보내기</button></div><button id="pickb"></button></div>
  </div>
+ <div id="pick" hidden role="dialog" aria-label="상사 고르기"><div id="pc">
+  <div class="pr"><label>성 <select id="ps"></select></label><label>직급 <select id="pk"></select></label></div>
+  <div id="pt"></div><button class="go" id="pok">이 상사로 하기</button></div></div>
  <div id="end" hidden><div id="card">
   <p id="e0"></p><h2 id="e1"></h2><p id="e2"></p><dl id="e3"></dl><p id="e4"></p>
   <div id="btns"><button id="copy">기록 복사</button><button class="go" id="again">또 뒤집기</button></div>
@@ -109,7 +121,7 @@ button.go:active{transform:translateY(4px);box-shadow:0 1px 0 #8e150d}
 </div>
 </main>
 <script src="three.min.js"></script>
-<script src="sfx.js?v=20261223b"></script>
-<script src="game.js?v=20261223b"></script>
+<script src="sfx.js?v=20261224a"></script>
+<script src="game.js?v=20261224a"></script>
 </body>
 </html>
