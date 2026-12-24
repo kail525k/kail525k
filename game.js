@@ -220,7 +220,7 @@ function names(){$('pickb').textContent=`상대: ${BN()} (${TY[who[0]].n}) 바�
 function setWho(i,v){who[i]=v;sent=false;try{localStorage.setItem('gogi_who',JSON.stringify(who))}catch(e){}dress();names();if(i===0){boss.ow=.7;say(boss,TY[v].c[0],1,1.3)}}
 $('ps').innerHTML=SUR.map((t,i)=>`<option value="${i}">${t||'없음'}</option>`).join('');$('pk').innerHTML=RK.map((t,i)=>`<option value="${i}">${t}</option>`).join('');$('pt').innerHTML=TY.map(t=>`<button><b>${t.n}</b><span>${t.d}</span></button>`).join('');
 $('ps').value=who[2];$('pk').value=who[1];$('ps').onchange=e=>setWho(2,+e.target.value);$('pk').onchange=e=>setWho(1,+e.target.value);[...$('pt').children].forEach((b,i)=>b.onclick=()=>{audio();setWho(0,i)});
-$('pickb').onclick=()=>{$('pickb').blur();show('title',0);show('pick',1)};$('pok').onclick=()=>{$('pok').blur();show('pick',0);show('title',1)};
+$('pickb').onclick=()=>{$('pickb').blur();show('title',0);show('pick',1);view(0,2.0,3.1,0,-.3,-1.9,5)};$('pok').onclick=()=>{$('pok').blur();show('pick',0);show('title',1);seat(main,5)};
 
 /* ---------- 진행 ---------- */
 let T=0,tws=[],waits=[],phase='title',S,run=0;
