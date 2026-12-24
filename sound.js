@@ -1,0 +1,88 @@
+// 소리는 모두 그 자리에서 만든다. 날에 실린 힘만큼 얼음이 갈라지고 긁히는 소리, 바람, 스쳐 가는 선수, 결승의 종
+const RATE = 48000, sheet = (ch, sec) => new AudioBuffer({ numberOfChannels: ch, length: RATE * sec | 0, sampleRate: RATE });
+class Sound {
+  constructor() { this.on = true; this.near = new Map(); this.foot = {}; this.live = 0; this.force = this.effort = 0; this.jobs = []; this.crack = []; this.chop = []; this.crunch = []; try { this.jobs = [...this.baseJobs(), ...this.grainJobs()]; } catch (e) { } }
+  wake() {
+    if (this.a) { this.a.resume?.().catch(() => { }); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; this.build(new A());
+  }
+  // a: 소리를 낼 곳. 시험할 때는 파일로 뽑는 OfflineAudioContext를 넣는다
+  build(a) {
+    this.a = a; const out = this.out = a.createGain(), comp = a.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 14; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .16; out.gain.value = this.on ? .85 : 0; out.connect(comp).connect(a.destination); this.last = comp; this.tape = null;
+    while (!this.ice && this.jobs.length) this.jobs.shift()();
+    const n = this.noise, g = this.ice;
+    const pan = () => a.createStereoPanner ? a.createStereoPanner() : null, bed = (buf, type, f, Q, p) => { const s = a.createBufferSource(), b = a.createBiquadFilter(), v = a.createGain(), o = p ? pan() : null; s.buffer = buf; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = Q; v.gain.value = 0; s.connect(b).connect(v); if (o) { v.connect(o); o.pan.value = p === true ? 0 : p; o.connect(out); } else v.connect(out); s.start(0, Math.random() * 2); return { g: v.gain, f: b.frequency, p: o?.pan, s }; };
+    // 바람은 두 귀에 따로 분다: 낮은 울림 하나, 높은 결 둘
+    this.low = bed(n, 'lowpass', 180, .5); this.gustL = bed(n, 'bandpass', 700, .7, -.75); this.gustR = bed(n, 'bandpass', 760, .7, .75); this.glide = bed(g, 'bandpass', 5200, .7); this.dig = bed(g, 'bandpass', 1900, .8); this.bed = bed; this.t = 0;
+    // 날을 옆으로 세웠을 때: 얼음을 넓게 깎는 '쏴아' 둘과, 날이 떨리는 '드르르'
+    this.scr = bed(n, 'bandpass', 2300, .45); this.scr2 = bed(g, 'highpass', 4300, .5); { const o = this.shiver = a.createOscillator(), k = this.chat = a.createGain(); o.type = 'sawtooth'; o.frequency.value = 26; k.gain.value = 0; o.connect(k).connect(this.scr.g); o.start(); }
+    
+    // 빙판에서 헛도는 차: 엔진은 네 기통이 터지는 소리를 배음으로 쌓고, 타이어는 얼음 위에서 겉도는 '위이잉'이다. 하나만 두고 가장 가까운 차가 쓴다
+    { const M = this.mot = { o: a.createOscillator(), out: a.createGain(), pan: pan() }, im = new Float32Array(33), K = v => { const x = a.createGain(); x.gain.value = v; return x; }, F = (type, f, Q) => { const x = a.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = Q; return x; }, hiss = (buf, f, v) => { const s = a.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(f).connect(v).connect(M.out); s.start(0, Math.random() * 2); }; for (let i = 1; i < 33; i++) im[i] = (i % 4 === 0 ? (4 / i) ** .75 : i % 2 === 0 ? .30 * (2 / i) ** .5 : .11) * (i % 3 ? 1 : -1); M.o.setPeriodicWave(a.createPeriodicWave(new Float32Array(33), im)); const sh = a.createWaveShaper(), c = new Float32Array(257); for (let i = 0; i < 257; i++) c[i] = Math.tanh((i - 128) / 128 * 2.4); sh.curve = c;
+      M.lp = F('lowpass', 700, .8); M.eng = K(0); M.o.connect(sh).connect(M.lp).connect(M.eng).connect(M.out); M.gf = F('bandpass', 320, .9); M.growl = K(0); M.am = K(0); M.o.connect(M.am).connect(M.growl.gain); hiss(n, M.gf, M.growl); M.t1 = F('bandpass', 500, 6); M.tyre = K(0); hiss(g, M.t1, M.tyre); M.t2 = F('bandpass', 1010, 5); M.tyre2 = K(0); hiss(n, M.t2, M.tyre2); M.ice = K(0); hiss(g, F('highpass', 3000, .5), M.ice); M.slide = K(0); hiss(n, F('bandpass', 1250, .55), M.slide); M.out.gain.value = 0; if (M.pan) M.out.connect(M.pan).connect(out); else M.out.connect(out); M.o.start(); }
+    // 눈 벽 사이에서는 날 소리가 벽에 부딪혀 되돌아온다
+    const back = this.wallIn = a.createGain(), wet = this.wet = a.createGain(), far = a.createBiquadFilter(); far.type = 'lowpass'; far.frequency.value = 2100; wet.gain.value = .05; back.connect(far); for (const [t, k, p] of [[.031, .8, -.6], [.047, .6, .6], [.083, .34, 0]]) { const d = a.createDelay(.2), g = a.createGain(), o = pan(); d.delayTime.value = t; g.gain.value = k; far.connect(d).connect(g); if (o) { o.pan.value = p; g.connect(o).connect(wet); } else g.connect(wet); } wet.connect(out);
+    this.prepare();
+  }
+  prepare() { const go = () => { const t = performance.now(); while (this.jobs.length && performance.now() - t < 4) this.jobs.shift()(); this.busy = this.jobs.length > 0; if (this.busy) setTimeout(go, 16); }; if (!this.busy && this.jobs.length) { this.busy = true; setTimeout(go, 200); } }
+  // 바탕이 되는 두 소리: 고른 잡음과, 얼음 위를 미끄러질 때의 잘게 갈라지는 결
+  baseJobs() {
+    return [() => { const n = this.noise = sheet(1, 3), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }, () => { const g = sheet(1, 3), q = g.getChannelData(0); let e = 0, lp = 0; for (let i = 0; i < q.length; i++) { if (Math.random() < 260 / RATE) e = Math.max(e, .25 + Math.random() * Math.random() * 1.2); e *= Math.exp(-1 / (RATE * .0022)); const w = Math.random() * 2 - 1; lp += (w - lp) * .55; q[i] = (w - lp) * .5 + w * e * .8; } this.ice = g; }];
+  }
+  // 영상에 담을 소리: 스피커로 나가는 것과 같은 소리
+  stream() { const a = this.a; if (!a?.createMediaStreamDestination) return null; if (!this.tape) { this.tape = a.createMediaStreamDestination(); this.last.connect(this.tape); } return this.tape.stream; }
+  mute() { this.on = !this.on; if (this.a) this.out.gain.setTargetAtTime(this.on ? .85 : 0, this.a.currentTime, .03); return this.on; }
+  // 짧은 소리 하나. wait: 몇 초 뒤, rise: 커지는 데 걸리는 시간, soft: 부딪는 소리가 아니라 스윽 커졌다 잦아드는 소리, p: 왼쪽 -1 ~ 오른쪽 1
+  puff(f, q, vol, len, type = 'bandpass', to = f, { p = 0, rise = Math.min(.02, len * .2), wait = 0, buf = this.noise, soft = 0 } = {}) { const a = this.a; vol *= 3.2; if (!a || vol < .004) return; const t = a.currentTime + wait, s = a.createBufferSource(), b = a.createBiquadFilter(), g = a.createGain(); s.buffer = buf; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(to, t + len); if (soft) { const c = new Float32Array(32), top = clamp(rise / len, .1, .9); for (let i = 0; i < 32; i++) { const x = i / 31; c[i] = vol * (x < top ? Math.sin(x / top * 1.5708) ** 2 : Math.cos((x - top) / (1 - top) * 1.5708) ** 2); } g.gain.setValueCurveAtTime(c, t, len); } else { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + rise); g.gain.exponentialRampToValueAtTime(.0001, t + len); } s.connect(b).connect(g); this.send(g, p); s.start(t, Math.random() * 2, len + .05); }
+  send(g, p) { if (p && this.a.createStereoPanner) { const o = this.a.createStereoPanner(); o.pan.value = clamp(p, -1, 1); g.connect(o).connect(this.out); } else g.connect(this.out); }
+  tone(f, vol, len, type = 'sine', wait = 0, p = 0, to = f) { const a = this.a; if (!a || vol < .002) return; const t = a.currentTime + wait, o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to !== f) o.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g); this.send(g, p); o.start(t); o.stop(t + len + .05); }
+  // 얼음 소리의 낱알들. 실제 빙판 훈련 영상의 소리를 재서 맞췄다(소리를 가져다 쓴 것은 아니다)
+  // crack 얼음이 갈라지는 '딱': 1밀리초 안에 터지고 2~3밀리초면 10dB가 줄며 1.1~1.9kHz에서 울린다. chop 날이 놓이고 떨어지는 '챡': 6kHz에서 시작해 2kHz로 어두워진다. crunch 다져진 눈의 '사각'
+  grainJobs() {
+    const R = RATE, r = Math.random, jobs = [], make = (sec, n, f) => { const l = []; for (let i = 0; i < n; i++) jobs.push(() => { const b = sheet(1, sec), d = b.getChannelData(0); f(d); let m = 0; for (const x of d) m = Math.max(m, Math.abs(x)); for (let i = 0; i < d.length; i++) d[i] *= .95 / m * Math.min(1, (d.length - i) / (R * .004)); l.push(b); }); return l; };
+    this.crack = make(.09, 26, d => { const f = 1000 * 2.1 ** r(), P = [[f, 1, .0014 + r() * .0014], [f * (1.3 + r() * .5), .7, .0013], [280 + r() * 520, .30 + r() * .4, .0028 + r() * .003], [f * (2.1 + r()), .42, .0009], [4300 + r() * 4200, .34, .0006]].map(q => [...q, r() * 6.28]); let lp = 0, l2 = 0; for (let i = 0; i < d.length; i++) { const t = i / R, w = r() * 2 - 1; lp += (w - lp) * .22; l2 += (lp - l2) * .03; let s = w * .62 * Math.exp(-t / .0008) + (lp - l2) * .34 * Math.exp(-t / .016); for (const [f, k, tau, p] of P) s += k * Math.sin(6.2832 * f * t + p) * Math.exp(-t / tau); d[i] = s * Math.min(1, t / .00025); } });
+    this.chop = make(.20, 9, d => { const top = 5600 + r() * 2200, low = 1500 + r() * 700; let y1 = 0, y2 = 0, e = 0; for (let i = 0; i < d.length; i++) { const t = i / R, f = low + (top - low) * Math.exp(-t / .034), Q = .9, w = 6.2832 * f / R, al = Math.sin(w) / (2 * Q), x = (r() * 2 - 1); if (r() < 420 / R) e = .5 + r(); e *= Math.exp(-1 / (R * .004)); const y = (al * x * (1 + e * 1.6) + 2 * Math.cos(w) * y1 - (1 - al) * y2) / (1 + al); y2 = y1; y1 = y; d[i] = y * Math.min(1, t / .002) * Math.exp(-t / .046); } });
+    this.crunch = make(.07, 12, d => { let lp = 0, hp = 0; const G = Array.from({ length: 3 + r() * 4 | 0 }, () => [r() * .032, .3 + r() * .7]), c = .10 + r() * .10; for (let i = 0; i < d.length; i++) { const t = i / R; lp += ((r() * 2 - 1) - lp) * c; hp += (lp - hp) * .035; let e = 0; for (const [at, k] of G) if (t > at) e += k * Math.min(1, (t - at) / .0015) * Math.exp(-(t - at) / .0055); d[i] = (lp - hp) * e; } });
+    return jobs;
+  }
+  grain(bank, vol, p, wait = 0, rate = 1) { const a = this.a; if (vol < .004 || this.live > 60 || !bank.length) return; const s = a.createBufferSource(), v = a.createGain(); let g = v; s.buffer = bank[Math.random() * bank.length | 0]; s.playbackRate.value = rate * (.92 + Math.random() * .16) * (this.lazy || 1); v.gain.value = vol; s.connect(v); if (a.createStereoPanner) { const o = a.createStereoPanner(); o.pan.value = clamp(p + (Math.random() - .5) * .12, -1, 1); g.connect(o); g = o; } g.connect(this.out); g.connect(this.wallIn); this.live++; s.onended = () => this.live--; s.start(a.currentTime + wait); }
+  // 발 하나를 한 장면만큼. q.f 누르는 힘, q.push 미는 힘, ice 발밑이 얼음인 정도(0 다져진 눈), near 가까운 정도
+  // 힘이 셀수록 얼음이 갈라지는 횟수가 늘고 소리가 커진다. 높낮이는 힘과 상관없었다
+  blade(key, q, ice, v, near, p, dt) {
+    if (!this.a || dt <= 0) return; const s = this.foot[key] ??= { on: 0, push: 0, cut: 0, calm: 0 }, sp = clamp(v / 15, 0, 1.2), was = s.on; s.on = q.on; s.push = Math.max(q.push, s.push * Math.exp(-dt / .12)); s.calm -= dt; if (v < 1.5) return;
+    if (q.on > .5 && was <= .5 && s.calm < 0) { s.calm = .16; const k = near * sp * (.22 + .18 * this.effort); this.grain(this.chop, k * mix(.45, 1, ice), p, 0, mix(.72, 1, ice)); this.puff(130, .7, .055 * k, .06, 'lowpass', 60, { p }); if (ice > .5) this.grain(this.crack, k * .9, p, .004); }
+    if (q.on <= .5 && was > .5 && s.push > .25 && s.calm < 0) { s.calm = .12; this.grain(this.chop, near * sp * .27 * Math.min(1.2, s.push), p, 0, 1.12); }
+    const work = q.on * sp * (.16 * q.f * q.f + .95 * q.push + .55 * q.side), many = (.8 + 8.5 * work) * dt; if (near > .9) this.force = Math.max(this.force || 0, work);
+    if (Math.random() < many) { const n = 1 + (Math.random() * (1.2 + 3.4 * Math.min(1.3, work)) | 0); let t = Math.random() * .012; const amp = near * (.085 + .44 * Math.min(1.3, work)), top = near * .85; for (let i = 0; i < n; i++) { const k = Math.min(top, amp * 10 ** ((Math.random() + Math.random() + Math.random() - 1.5) * .56)); Math.random() < .28 + .72 * ice ? this.grain(this.crack, k, p, t) : this.grain(this.crunch, k * .62, p, t); t += .018 + .045 * Math.random() ** 1.3 + (Math.random() < .2 ? .05 : 0); } }
+    if (ice < .45 && Math.random() < 13 * dt * q.on * sp * Math.min(1.4, q.f)) this.grain(this.crunch, near * .16 * (1 - ice) * (.5 + work), p);
+  }
+  // 옆을 스치는 선수: 앞뒤가 바뀌는 순간 바람이 한쪽 귀로 지나간다
+  fly(q, d, u, dv) { const o = this.near.get(q); this.near.set(q, d); if (o === undefined || o * d > 0 || Math.abs(d) > 3 || Math.abs(u) > 3) return; const k = clamp(.35 + Math.abs(dv) * .22, 0, 1), p = clamp(u * .7, -.9, .9); this.puff(420, .8, .17 * k, .42, 'bandpass', 190, { p, rise: .17, soft: 1 }); this.puff(1700, .9, .06 * k, .34, 'bandpass', 800, { p, rise: .14, soft: 1 }); }
+  // 바로 옆을 스치는 바람 소리. 이어 갈수록 음이 한 칸씩 올라간다
+  brush(p, k, n) { this.puff(260, .7, .20 * k, .5, 'bandpass', 95, { p, rise: .12, soft: 1 }); this.puff(1500, .8, .10 * k, .36, 'bandpass', 520, { p, rise: .10, soft: 1 }); this.tone(784 * 2 ** (Math.min(n - 1, 5) * 2 / 12), .06, .22, 'triangle', .09); if (n > 1) this.tone(1175 * 2 ** (Math.min(n - 1, 5) * 2 / 12), .05, .26, 'triangle', .16); }
+  // 가장 가까운 차의 소리. k: 가까운 정도, p: 왼쪽 -1 ~ 오른쪽 1, q: 차, dv: 다가오는 빠르기. 아무것도 넘기지 않으면 조용해진다
+  motor(k = 0, p = 0, q = null, dv = 0) {
+    const M = this.mot; if (!this.a || !M) return; const t = this.a.currentTime, S = (x, v, c = .045) => x.setTargetAtTime(v, t, c); if (k < .004 || !q) { if (M.live) { M.live = false; S(M.out.gain, 0, .09); } return; } M.live = true; const w = q.w, d = (1 + dv / 343) * mix(.5, 1, this.lazy || 1), f = (900 + 232 * w + 60 * drift(t * 7, 81)) / 120 * d, g = q.gas, s = q.slip, tr = Math.max(60, w / 1.948 * 62) * d;
+    S(M.out.gain, k); if (M.pan) S(M.pan.pan, p); S(M.o.frequency, f); S(M.lp.frequency, 380 + 1500 * g + 14 * w * g); S(M.eng.gain, .050 + .105 * g); S(M.gf.frequency, f * 9); S(M.growl.gain, .05 + .10 * g); S(M.am.gain, .10 + .22 * g); S(M.t1.frequency, tr); S(M.t2.frequency, tr * 2.02); S(M.tyre.gain, .52 * s); S(M.tyre2.gain, .20 * s); S(M.ice.gain, .10 * s); /* 옆으로 돌거나 뒤로 밀리는 타이어가 얼음을 쓰는 '쉬이익' */ S(M.slide.gain, .26 * clamp(Math.abs(q.va) * .36 + (s > .2 || q.brake ? Math.max(0, q.vc) * .12 : 0), 0, 1));
+  }
+  // 꼬리가 눈 벽에 박힐 때의 둔한 '퍽'
+  dent(k, p) { this.puff(120, .7, .9 * k, .30, 'lowpass', 45, { p }); this.puff(700, .7, .30 * k, .30, 'bandpass', 260, { p }); this.puff(2300, .6, .16 * k, .7, 'bandpass', 900, { p, rise: .05, soft: 1 }); }
+  surge() { this.puff(500, .7, .08, .6, 'bandpass', 1900, { rise: .25, soft: 1 }); }
+  good() { this.tone(740, .07, .16, 'triangle'); this.tone(1109, .08, .26, 'triangle', .075); }
+  bump(k = 1) { this.puff(300, .8, 1.3 * k, .16, 'lowpass', 90); this.puff(1500, .8, .30 * k, .10); }
+  // 몸싸움: 몸이 부딪히는 둔한 소리 + 옷이 쓸리는 소리. 밀칠 때는 손바닥이 닿는 짧은 소리와 훅 내뱉는 숨
+  clash(J, pan = 0, shove = false) { const k = clamp(J / 2.6, .05, 1.15); this.puff(shove ? 210 : 165, .7, 1.25 * k, .15, 'lowpass', 62, { p: pan }); this.puff(shove ? 1250 : 820, .9, .42 * k, .055, 'bandpass', 420, { p: pan }); this.puff(3100, .7, .11 * k, .20, 'bandpass', 1500, { p: pan, wait: .02 }); if (k > .35) this.puff(shove ? 620 : 480, 1.6, .17 * k, .19, 'bandpass', 330, { p: pan * .6, wait: .035, rise: .03 }); }
+  // 날이 옆으로 걸리는 순간의 '챡'
+  scrape(k, p) { if (!this.a) return; this.grain(this.chop, .5 * k, p, 0, .8); this.puff(2600, .6, .20 * k, .22, 'bandpass', 1100, { p, rise: .012 }); this.puff(190, .7, .30 * k, .12, 'lowpass', 70, { p }); }
+  grit() { for (let i = 0; i < 5; i++) this.puff(1100 + Math.random() * 900, .8, .32 * (1 - i * .15), .10, 'bandpass', 700, { wait: i * .055 }); }
+  // 몸이 얼음에 부딪히는 소리: 엉덩이와 어깨는 낮고 무겁게, 머리는 헬멧, 손과 무릎은 짧게, 날은 쨍하게
+  thud(n, k) { if (k < .05) return; if (/[hgs]/.test(n)) { this.puff(150, .7, .95 * k, .26, 'lowpass', 55); this.puff(900, .7, .22 * k, .12, 'lowpass', 300); this.puff(2600, .6, .20 * k, .5, 'bandpass', 800, { buf: this.ice, rise: .02 }); } else if (n === 'd') { this.puff(1150, 3.2, .34 * k, .09, 'bandpass', 760); this.puff(240, .8, .4 * k, .14, 'lowpass', 90); } else if (/[tb]/.test(n)) this.puff(5200, 2.4, .10 * k, .10, 'bandpass', 3600, { buf: this.ice }); else { this.puff(420, .9, .30 * k, .10, 'lowpass', 130); this.puff(2100, .7, .10 * k, .14, 'bandpass', 900); } }
+  crash(k = 1) { this.puff(520, .6, .9 * k, .45, 'lowpass', 70); this.puff(2400, .6, .34 * k, 1.1, 'bandpass', 700, { buf: this.ice, rise: .05 }); this.puff(260, .7, .4 * k, .2, 'lowpass', 80, { wait: .22 }); }
+  // 결승: 종이 울린다. 1위면 더 오래
+  home(place) { for (let i = 0; i < (place === 1 ? 7 : 4); i++) for (const [m, v, d] of [[1, .09, .8], [2.0, .042, .5], [2.76, .05, .4], [5.4, .02, .2]]) this.tone(784 * m, v, d, 'sine', i * .21); this.puff(200, .6, .22, .7, 'lowpass', 60, { rise: .01 }); }
+  // 프레임마다. slow: 결승의 느린 흐름(1 보통, 작을수록 느림)에서는 소리도 낮고 둔해진다
+  set({ v, dig, tow, turn, slow, wall, skid = 0 }, dt) {
+    if (!this.a) return; const work = this.effort = ease(this.effort, Math.min(1.5, this.force || 0), 11, dt); this.force = 0; this.lazy = mix(.5, 1, slow); const t = this.a.currentTime, S = (p, x, k = .08) => p.setTargetAtTime(x, t, k), w = clamp(v / 18, 0, 1.25), hid = 1 - .5 * (this.hid = ease(this.hid || 0, tow, 4, dt)); this.t += dt; const g = k => .75 + .4 * drift(this.t * .9, k);
+    S(this.low.g, .30 * w * w * hid * g(71)); S(this.low.f, (110 + 170 * w) * mix(.5, 1, slow)); S(this.gustL.g, .115 * w ** 2.2 * hid * g(72)); S(this.gustR.g, .115 * w ** 2.2 * hid * g(73)); S(this.gustL.f, (460 + 620 * w) * mix(.4, 1, slow) * g(74)); S(this.gustR.f, (480 + 640 * w) * mix(.4, 1, slow) * g(75));
+    S(this.glide.g, (.010 + .055 * work + .012 * turn) * w * mix(.3, 1, slow), .05); S(this.glide.f, (2300 + 1500 * w + 900 * work) * mix(.4, 1, slow)); S(this.wet.gain, .05 + .42 * wall, .2); S(this.dig.g, .27 * dig * mix(.3, 1, slow), .04); S(this.dig.f, 1300 + 900 * w); { const k = skid * mix(.3, 1, slow); S(this.scr.g, .235 * k * g(76), .035); S(this.scr.f, (900 + 1700 * w) * mix(.4, 1, slow), .06); S(this.scr2.g, .15 * k, .035); S(this.chat.gain, .08 * k, .04); S(this.shiver.frequency, (15 + 20 * w) * mix(.5, 1, slow), .1); }
+  }
+}
