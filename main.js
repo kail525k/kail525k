@@ -1,7 +1,7 @@
 // 화면과 조작. 선수는 저절로 내려가고(road.js의 flow), 화면에는 속도와 순위만 둔다
 const $ = id => document.getElementById(id), KEY = 'dgr-1', calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const save = (() => { const d = { view: 3, seen: 0, team: null, run: null, runs: {} }; try { Object.assign(d, JSON.parse(localStorage.getItem(KEY))); } catch (e) { } if (typeof d.best === 'number') d.runs.kr ??= { best: d.best, rank: d.rank, wins: d.wins || 0, lost: d.lost || 0 }; delete d.best; delete d.rank; delete d.wins; delete d.lost; delete d.lang; delete d.eng; if (!KITS[d.team]) d.team = (navigator.languages || [navigator.language || '']).map(l => { const [a, b] = String(l).split(/[-_]/), k = { ko: 'KOR', ja: 'JPN', nl: 'NED', it: 'ITA', no: 'NOR', nb: 'NOR', nn: 'NOR' }[a.toLowerCase()]; return { KR: 'KOR', JP: 'JPN', CN: 'CHN', US: 'USA', CA: 'CAN', NL: 'NED', IT: 'ITA', NO: 'NOR' }[(b || '').toUpperCase()] || k || (/^zh$/i.test(l) ? 'CHN' : /^en$/i.test(l) ? 'USA' : null); }).find(Boolean) || 'KOR'; if (!COURSES[d.run]) d.run = 'kr'; return d; })(), keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { } };
-let onCourse = save.run; const mark = () => save.runs[COURSE] ??= { best: null, rank: null, wins: 0, lost: 0 };
+let onCourse = save.run; const mark = () => { const q = save.runs[COURSE] ??= { best: null, rank: null, wins: 0, lost: 0 }, l = Math.round(FINISH - START); if (q.len !== l) { q.len = l; q.best = q.rank = null; } return q; };
 const snd = new Sound(), num = t => t.toFixed(1); let scene, cam, ren, film, world, riders, race, arms, spray, trails, marks, wake, traffic, chart, mode = 'title', slow = 1, clock = 0, lodR = 28, rivals = [], C = {};
 async function boot() {
   ren = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' }); ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = 1.02; ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -50,7 +50,7 @@ function makeTrail() { const N = 260, p = new Float32Array(N * 12).fill(-999), u
 const touch = matchMedia('(pointer: coarse)').matches;
 function show(n) { $('hold').hidden = n !== 'hold'; $('hud').hidden = $('pz').hidden = mode !== 'race' || !!n; $('pad').hidden = !touch || $('hud').hidden; room(); for (const k of ['tip', 'pick']) $(k).classList.toggle('off', mode !== 'title'); if (mode !== 'title') unfold(null); $('dusk').style.opacity = mode === 'title' ? 1 : 0; }
 // 이 코스에서 이긴 만큼 상대가 세지고, 거듭 지면 조금 약해진다
-const newRules = from => { const q = mark(); return new Race(clamp(.052 - q.wins * .012 + Math.max(0, q.lost - 1) * .008, .0, .075), from); };
+const newRules = from => { const q = mark(); return new Race(clamp(.052 - q.wins * .012 + q.lost * .008, -.02, .088), from); };
 function newRace(from, v) { race = newRules(from).roll(v); told = null; $('say').style.opacity = 0; $('map').style.opacity = 1; lineUp(); trails.forEach(t => t.clear()); marks.clear(); wake.clear(); snd.near?.clear(); Object.assign(C, { ride: true, u: 2, roll: 0, turn: 0, fov: 0, shake: 0, h: 1.3, low: 0, cut: true, shot: null, kick: 0 }); hopped = 0; C.board = -99; $('rank').classList.add('off'); $('kmh').classList.remove('off'); $('pz').classList.remove('off'); shownRank = 6; $('rank').firstChild.textContent = 6; $('rank').lastChild.textContent = W.rank(6); word = null; $('pop').style.opacity = 0; }
 // 상대 다섯: 한국, 일본, 중국은 늘 나오고 나머지는 그때그때 뽑는다. 누가 센지는 매번 달라진다
 // 세 코스를 이은 한 바퀴의 합계. base: 나라마다 모은 점수, n: 마친 코스의 수
