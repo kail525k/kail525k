@@ -8,7 +8,7 @@ const TH = r => ['st', 'nd', 'rd'][r - 1] || 'th', W = {
   // 달리는 동안
   steer: ['Steer with ← →', 'Press left or right to steer'], tipUp: ['Hold ↑ to push harder', 'Hold Push to go faster'], tipOff: ['Let go of ↑ before the bend', 'Let go of Push before the bend'], draft: ['Draft', 'Pass now'], tipSl: ['Tap SPACE to cut inside the bend', 'Tap Slide to cut inside the bend'], pad: ['Push', 'Slide'], off: 'START', close: 'Close!', fall: 'You fell', pass: n => `Passed ${n}`, rank: TH,
   // 결승과 멈춤
-  result: r => r + TH(r), record: t => `${t} s, your best time`, both: (t, b) => `${t} s, your best is ${b} s`, again: 'Go again', harder: 'Race faster rivals', next: 'Another course', menu: 'Title screen',
+  result: r => r + TH(r), record: t => `${t} s, your best time`, both: (t, b) => `${t} s, your best is ${b} s`, next: 'Another course', menu: 'Title screen',
   hold: 'Paused', pause: 'Pause', go: 'Resume', re: 'Restart', view: ['View: skater', 'View: behind'], sound: ['Sound off', 'Sound on'], fine: 'The road follows the real pass, but the race is imaginary. Do not try it on a real road.',
   // 자료의 출처
   src: 'Road shape: © OpenStreetMap contributors. Terrain: SRTM (NASA, USGS); Copernicus DEM, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA, all rights reserved; elevation tiles of the Geospatial Information Authority of Japan. All processed for this game. Sky, snow and rock scans: Poly Haven and ambientCG (CC0).',
