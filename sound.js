@@ -67,6 +67,8 @@ class Sound {
     S(M.out.gain, k); if (M.pan) S(M.pan.pan, p); S(M.o.frequency, f); S(M.lp.frequency, 380 + 1500 * g + 14 * w * g); S(M.eng.gain, .050 + .105 * g); S(M.gf.frequency, f * 9); S(M.growl.gain, .05 + .10 * g); S(M.am.gain, .10 + .22 * g); S(M.t1.frequency, tr); S(M.t2.frequency, tr * 2.02); S(M.tyre.gain, .52 * s); S(M.tyre2.gain, .20 * s); S(M.ice.gain, .10 * s); /* 옆으로 돌거나 뒤로 밀리는 타이어가 얼음을 쓰는 '쉬이익' */ S(M.slide.gain, .26 * clamp(Math.abs(q.va) * .36 + (s > .2 || q.brake ? Math.max(0, q.vc) * .12 : 0), 0, 1));
   }
   // 꼬리가 눈 벽에 박힐 때의 둔한 '퍽'
+  // 놀란 운전자가 누르는 경적: 두 음을 겹쳐 길게 한 번
+  horn(k, p) { for (const [f, v] of [[404, .050], [507, .042], [808, .014]]) { this.tone(f, v * k, .22, 'sawtooth', 0, p, f * .99); this.tone(f, v * k, .72, 'sawtooth', .30, p, f * .97); } }
   dent(k, p) { this.puff(120, .7, .9 * k, .30, 'lowpass', 45, { p }); this.puff(700, .7, .30 * k, .30, 'bandpass', 260, { p }); this.puff(2300, .6, .16 * k, .7, 'bandpass', 900, { p, rise: .05, soft: 1 }); }
   surge() { this.puff(500, .7, .08, .6, 'bandpass', 1900, { rise: .25, soft: 1 }); }
   good() { this.tone(740, .07, .16, 'triangle'); this.tone(1109, .08, .26, 'triangle', .075); }

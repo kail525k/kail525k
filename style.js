@@ -8,7 +8,7 @@ const swing = ({ chin = [42, 98, 38], reach = [52, 80, 24], drop = [40, 36, 8], 
 // arms: 흔드는 팔(2 = 두 팔, 1 = 왼손은 등에 얹고 오른팔만). pitch: 몸통을 더 숙이는 각(도), round: 등을 둥글게 마는 각, sit: 무릎을 더 굽히는 각, head: 고개를 드는 각, twist: 어깨가 팔을 따라 도는 각, cad: 한 걸음 두 바퀴를 1초에 몇 번(활주, 질주, 굽이), lift: 뻗는 다리를 옆으로 더 미는 각
 const STYLE = {
   // 500m 두 번 금, 세계기록: 두 팔을 앞뒤로 크게, 손은 턱까지, 등은 눕히고 깊이 앉아 잦게 딛는다
-  KOR: { arms: 2, pitch: 19, round: 0, sit: 11, head: 4, twist: 9, lift: 0, cad: [.36, .84, .76], keys: swing({ rear: [-131, 9, 4], wide: 14 }) },
+  KOR: { arms: 2, pitch: 19, round: 0, sit: 11, head: 4, twist: 9, lift: 0, cad: [.36, .84, .76], keys: swing({ chin: [40, 101, 46], reach: [27, 86, 54], drop: [15, 46, 28], rear: [-131, 9, 4], wide: 14 }) },
   // 500m 금·세계기록: 여덟 나라 가운데 팔이 가장 크다. 뒤로는 거의 곧추 들고, 앞에서는 반대쪽 허벅지 앞까지 낮게 가로지른다. 고개를 든다
   NED: { arms: 2, pitch: 10, round: 0, sit: 5, head: 9, twist: 13, lift: 1, cad: [.36, .92, .80], keys: swing({ chin: [24, 62, 66], reach: [30, 52, 50], drop: [24, 26, 16], pass: 14, rear: [-143, 9, 3], wide: 15 }) },
   // 500m 세계선수권 금: 가장 잦은 발. 팔은 등 뒤로 곧게 세우고, 앞손은 턱 높이에서 반대쪽 어깨까지 건너간다
@@ -25,6 +25,14 @@ const STYLE = {
   NOR: { arms: 1, pitch: 17, round: -2, sit: -5, head: 2, twist: 5, lift: 1, cad: [.30, .63, .64], keys: swing({ chin: [34, 88, 32], reach: [40, 64, 18], drop: [30, 30, 6], pass: 12, rear: [-102, 14, 8], wide: 16 }) },
 };
 const D2R = Math.PI / 180;
+// 굽이에서 바깥팔: 2018 매스스타트 금메달 경기의 옆모습에서 잰 것. 뒤로 갈 때는 팔꿈치가 먼저 등 위로 올라가고 아래팔은 늘어져 따라가다가, 끝에서 펴져 등과 나란해진다. 앞에서는 위팔이 거의 곧게 서고 손이 턱 앞에 온다
+const BENDARM = (() => { const K = [[-.056, -5, 9, 105, 40], [0, 8, 8, 121, 46], [.056, 4, 8, 108, 40], [.13, -9, 9, 97, 30], [.205, -26, 12, 84, 16], [.28, -58, 17, 92, 4], [.336, -79, 20, 82, 0], [.373, -92, 21, 64, 0], [.41, -103, 21, 52, 0], [.485, -125, 19, 41, 0], [.54, -134, 18, 40, 0], [.616, -130, 19, 40, 0], [.67, -115, 21, 44, 0], [.728, -94, 23, 50, 0], [.80, -56, 24, 56, 4], [.87, -26, 17, 78, 18]], n = K.length, N = 96, T = new Float32Array(N * 4), A = j => K[(j + n) % n][0] + (j < 0 ? -1 : j >= n ? 1 : 0), G = (j, m) => K[(j + n) % n][m + 1];
+  for (let i = 0; i < N; i++) { const a = i / N; let j = n - 1; while (j > 0 && A(j) > a) j--; const t0 = A(j), h = A(j + 1) - t0, t = (a - t0) / h; for (let m = 0; m < 4; m++) { const s = q => { const l = (G(q, m) - G(q - 1, m)) / (A(q) - A(q - 1)), r = (G(q + 1, m) - G(q, m)) / (A(q + 1) - A(q)), x = A(q) - A(q - 1), y = A(q + 1) - A(q); return (l * y + r * x) / (x + y); }, p0 = G(j, m), p1 = G(j + 1, m), m0 = s(j) * h, m1 = s(j + 1) * h; T[i * 4 + m] = (((2 * p0 - 2 * p1 + m0 + m1) * t + (-3 * p0 + 3 * p1 - 2 * m0 - m1)) * t + m0) * t + p0; } } return { tab: T }; })();
+// 나라마다 뒤로 드는 높이만 그 나라 버릇대로
+for (const c in STYLE) STYLE[c].high = clamp(Math.min(...STYLE[c].keys.map(k => k.up)) / -131, .78, 1.08);
+// 굽이에서 안쪽 팔: 바깥팔이 앞에 있는 동안은 팔꿈치를 뒤로 높이 두고 아래팔을 무릎 옆에 늘어뜨린다(손끝이 얼음 쪽). 바깥팔이 등 위로 올라가면 손이 허리 옆으로 따라 올라온다
+// a: 바깥팔의 걸음 자리, sh: 어깨, n: 하늘 쪽, low: 어깨에서 얼음까지. 돌려주는 값: 손목의 자리와 팔꿈치가 향하는 쪽
+function kneeHand(o, a, sh, n, low) { const e = sst(.10, .90, .5 + .5 * Math.cos((a - .08) * 2 * Math.PI)), L = clamp(low - .21, .16, .37), g = sh.clone().addScaledVector(n, -L).add(V(o * .045, 0, .10)); return { g: V(o * .222, .115, -.02).lerp(g, e).add(V(o * .06 * Math.sin(Math.PI * e), 0, 0)), pole: V(o * mix(.74, .50, e), mix(.52, .30, e), mix(.42, .80, e)) }; }
 // 네 각도를 걸음 자리에 따라 매끈하게 잇는다(간격이 고르지 않은 자리를 지나는 닫힌 곡선). 한 번 풀어 96칸 표로 적어 둔다
 for (const c in STYLE) {
   const S = STYLE[c], K = S.keys, n = K.length, N = 96, T = S.tab = new Float32Array(N * 4), X = ['up', 'out', 'bend', 'in'], A = j => K[(j + n) % n].at + (j < 0 ? -1 : j >= n ? 1 : 0), G = (j, x) => K[(j + n) % n][x];
@@ -42,15 +50,16 @@ function armIn(u, w, o) { const tip = V(0, u.z, -u.y).normalize(), mid = V(-o, 0
 const PITCH = { Hips: .72, Spine: .88, Spine1: 1, Spine2: 1.06, Neck: .62 }, CURL = { Hips: -.9, Spine: -.4, Spine1: .35, Spine2: 1, Neck: .9 }, WRING = { Spine: .22, Spine1: .60, Spine2: 1 };
 const byX = a => new THREE.Quaternion(Math.sin(a / 2), 0, 0, Math.cos(a / 2));
 // live()가 부른다. Q: 뼈마다의 회전(세상 기준), d: 질주(0~1), c: 굽이(0~1). 돌려주는 값: 손이 등에 얹혀 있는 정도 [왼, 오]
-function wearStyle(Q, sty, st, { ph, d, c, dir, side, tilt, f, dt }) {
+function wearStyle(Q, sty, st, { ph, d, c, dir, side, tilt, f, dt, lean: bent = 0 }) {
   // 나라를 바꾸면 버릇도 0.6초에 걸쳐 넘어간다
   if (st.s1 !== sty) { st.s0 = st.s1 ?? sty; st.s1 = sty; st.sm = st.s0 === sty ? 1 : 0; } st.sm = Math.min(1, st.sm + dt / .6); const se = sst(0, 1, st.sm), S = {}; for (const n of ['pitch', 'round', 'sit', 'head', 'twist', 'lift']) S[n] = mix(st.s0[n], sty[n], se);
   const q = n => Q[MI[n]], keep = 1 - f, left = mix(st.s0.arms - 1, sty.arms - 1, se),  a0 = ph + .25 + (dir > 0 ? .5 : 0); // 오른다리를 끝까지 민 순간이 표의 .75
   // 두 손을 얹는 때는 편한 활주. 굽이에서는 안쪽 손, 한 팔만 흔드는 나라는 질주할 때도 왼손을 얹는다
-  const back = [0, 1].map(i => { const key = i ? 'br' : 'bl', to = 1 - mix(d * (i ? 1 : left), (i ? 1 : -1) === dir ? 0 : 1, c), b = st[key] ?? to; return st[key] = to + (b - to) * Math.exp(-6 * dt); });
+  // 세게 도는 굽이에서는 안쪽 손도 등에서 떼어 무릎 옆으로 내린다
+  const low_ = st.kh = [0, 1].map(i => ease(st.kh?.[i] ?? 0, (i ? 1 : -1) === dir ? c * Math.max(d, sst(.20, .38, Math.abs(bent))) : 0, 6, dt)), far_ = st.fa = [0, 1].map(i => ease(st.fa?.[i] ?? 0, (i ? 1 : -1) === dir ? 0 : c, 9, dt)), back = [0, 1].map(i => { const key = i ? 'br' : 'bl', to = 1 - mix(d * (i ? 1 : left), (i ? 1 : -1) === dir ? clamp(low_[i] * 1.6, 0, 1) : 1, c), b = st[key] ?? to; return st[key] = to + (b - to) * Math.exp(-6 * dt); });
   if (keep <= 0) return back;
   // 몸통: 더 숙이고, 등을 말고, 어깨를 팔과 함께 돌린다
-  const w = mix(mix(.5, 1, d), .8, c), pit = -(S.pitch * w + 9 * c) * D2R * keep, rnd = -S.round * w * D2R * keep, turn = S.twist * D2R * keep * Math.cos(a0 * 2 * Math.PI) * mix(d, .55, c);
+  const w = mix(mix(.5, 1, d), .8, c), pit = -(S.pitch * w + 16 * c) * D2R * keep, rnd = -S.round * w * D2R * keep, turn = S.twist * D2R * keep * Math.cos(a0 * 2 * Math.PI) * mix(d, .55, c);
   const ax = V(0, 1, 0).applyQuaternion(q('Spine2')); for (const n in PITCH) { const b = q(n); if (WRING[n]) b.premultiply(new THREE.Quaternion().setFromAxisAngle(ax, turn * WRING[n])); b.premultiply(byX(pit * PITCH[n] + rnd * CURL[n])); }
   q('Head').premultiply(byX((S.head * w - 3) * D2R * keep + pit * .12));
   // 다리: 발은 그 자리에 두고 넓적다리와 정강이를 같이 굽힌다. 이미 뻗은 다리는 건드리지 않는다. 끝까지 미는 다리는 옆으로 조금 더
@@ -64,6 +73,9 @@ function wearStyle(Q, sty, st, { ph, d, c, dir, side, tilt, f, dt }) {
   X.Hips = V(0, 0, 0); for (const [n, p] of [['Spine', 'Hips'], ['Spine1', 'Spine'], ['Spine2', 'Spine1']]) X[n] = sub(REST[n], REST[p]).applyQuaternion(q(p)).add(X[p]);
   [['Left', -1], ['Right', 1]].forEach(([s, o], i) => {
     const b = back[i], W = Math.max(1 - sst(.55, 1, b), sst(0, .5, d)) * keep; if (W <= 0) { if (st.sj) st.sj[i] = null; return; } const n0 = sub(REST[s + 'ForeArm'], REST[s + 'Arm']), f0 = sub(REST[s + 'Hand'], REST[s + 'ForeArm']), r = sst(0, 1, b); const at = i ? a0 : a0 + .5; let A4 = armAt(sty, at, 13 * c), C = null; if (se < 1) { const B4 = armAt(st.s0, at, 13 * c); A4 = A4.map((x, m) => mix(B4[m], x, se)); }
+    const sh_ = () => sub(REST[s + 'Arm'], REST[s + 'Shoulder']).applyQuaternion(q(s + 'Shoulder')).add(sub(REST[s + 'Shoulder'], REST.Spine2).applyQuaternion(T)).add(X.Spine2);
+    if (far_[i] > .002) { const hi = mix(st.s0.high, sty.high, se), B4 = armAt(BENDARM, at, 0); if (B4[0] < 0) B4[0] *= hi; A4 = A4.map((x, m) => mix(x, B4[m], far_[i] * .92)); }
+    if (low_[i] > .002) { const S0 = sh_(), n = V(0, 1, 0).applyQuaternion(roll(-tilt)), foot = Math.min(...['Left', 'Right'].map(z => sub(REST[z + 'UpLeg'], REST.Hips).applyQuaternion(q('Hips')).add(sub(REST[z + 'Leg'], REST[z + 'UpLeg']).applyQuaternion(q(z + 'UpLeg'))).add(sub(REST[z + 'Foot'], REST[z + 'Leg']).applyQuaternion(q(z + 'Leg'))).dot(n))) - .115, { g, pole } = kneeHand(o, at + .5, S0, n, S0.dot(n) - foot), el = midJoint(S0, g, n0.length(), f0.length(), pole), B4 = armIn(sub(el, S0).normalize().applyQuaternion(flat), sub(g, el).normalize().applyQuaternion(flat), o), k = sst(0, .8, low_[i]); A4 = A4.map((x, m) => mix(x, B4[m], k)); }
     const bone = u => { const arc = new THREE.Quaternion().setFromUnitVectors(n0.clone().normalize().applyQuaternion(T), u); return new THREE.Quaternion().slerp(arc, .20).multiply(T); };
     if (r > .002) { const g = V(o * .052, i ? 1.085 : 1.045, i ? .158 : .118).sub(REST.Spine1).applyQuaternion(S1).add(X.Spine1), sh = sub(REST[s + 'Arm'], REST[s + 'Shoulder']).applyQuaternion(q(s + 'Shoulder')).add(sub(REST[s + 'Shoulder'], REST.Spine2).applyQuaternion(T)).add(X.Spine2), el = midJoint(sh, g, n0.length(), f0.length(), V(o, -.05, .25).applyQuaternion(T)), B4 = armIn(sub(el, sh).normalize().applyQuaternion(flat), sub(g, el).normalize().applyQuaternion(flat), o); A4 = A4.map((x, m) => mix(x, B4[m], r)); }
     const { u, w: v, pole, low } = armOut(A4, o); for (const x of [u, v, pole, low]) x.applyQuaternion(lean); C = bone(u); const A = turnTo(n0, BACK, u, pole), F = turnTo(f0, BACK, v, low), H = F.clone(); if (r > .002) H.slerp(turnTo(V(o * .57, -.80, -.19), V(-o * .78, -.60, .16), V(-o, .10, .06).applyQuaternion(S1), V(0, .15, 1).applyQuaternion(S1)), r);
