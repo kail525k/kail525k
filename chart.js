@@ -14,10 +14,11 @@ class Chart {
   spot(s) { const f = clamp((s - this.s0) / this.gap, 0, this.P.length - 1.001), i = f | 0, t = f - i, a = this.P[i], b = this.P[i + 1]; return [mix(a[0], b[0], t), mix(a[1], b[1], t)]; }
   // 동그란 국기. 그림이 아직 풀리지 않았으면 다음 장면에 그린다
   disc(code, r) { const key = code + r.toFixed(1) + this.D; if (this.discs[key]) return this.discs[key]; const f = this[code] ??= (() => { const i = new Image(); i.src = FLAG(code).replace('%3Csvg%20', '%3Csvg%20width%3D%22120%22%20height%3D%2280%22%20'); return i; })(); if (!f.complete || !f.naturalWidth) return null; const D = this.D * 1.5, n = Math.ceil(r * 2 * D), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = n; x.beginPath(); x.arc(n / 2, n / 2, n / 2, 0, 7); x.clip(); const h = n * 1.04, w = h * 1.5, dx = code === 'CHN' || code === 'USA' ? .10 : .5; x.drawImage(f, (n - w) * dx, (n - h) / 2, w, h); return this.discs[key] = c; }
-  draw(race, me, rivals) {
+  // spot: 유령이 있는 자리. 속이 비치는 고리로 그린다
+  draw(race, me, rivals, spot = null) {
     const { x, D, u, P } = this, m = race.me, one = (p, r, ring, code) => { x.beginPath(); x.arc(p[0], p[1], r + ring, 0, 7); x.fillStyle = ring > 1.4 ? '#fff' : 'rgba(11,31,54,.85)'; if (ring > 1.4) { x.shadowColor = 'rgba(11,31,54,.8)'; x.shadowBlur = 5 * D; } x.fill(); x.shadowBlur = 0; const c = this.disc(code, r); if (c) x.drawImage(c, p[0] - r, p[1] - r, r * 2, r * 2); };
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, this.el.width, this.el.height); x.drawImage(this.base, 0, 0); x.setTransform(D, 0, 0, D, 0, 0); const q = Math.min(P.length - 1, Math.floor((m.s - this.s0) / this.gap)); if (q > 0) { x.beginPath(); for (let i = 0; i <= q; i++) x.lineTo(...P[i]); x.lineTo(...this.spot(m.s)); x.lineCap = x.lineJoin = 'round'; x.strokeStyle = '#fff'; x.lineWidth = 3.1 * u; x.stroke(); }
     for (const c of CLIMB) { if (c.s < m.s - 30 || c.s > m.s + 380) continue; const p = this.spot(c.s); x.beginPath(); x.arc(p[0], p[1], 3.5 * u, 0, 7); x.fillStyle = '#0b1f36'; x.fill(); x.beginPath(); x.arc(p[0], p[1], 2.4 * u, 0, 7); x.fillStyle = '#ffb21f'; x.fill(); }
-    race.foes.map((f, i) => [f, i]).sort((a, b) => a[0].s - b[0].s).forEach(([f, i]) => one(this.spot(f.s), 4.3 * u, 1, rivals[i])); one(this.spot(m.s), 6 * u, 1.9, me);
+    race.foes.map((f, i) => [f, i]).sort((a, b) => a[0].s - b[0].s).forEach(([f, i]) => one(this.spot(f.s), 4.3 * u, 1, rivals[i])); if (spot !== null) { const p = this.spot(spot); x.beginPath(); x.arc(p[0], p[1], 4.4 * u, 0, 7); x.fillStyle = 'rgba(150,226,255,.55)'; x.fill(); x.lineWidth = 1.7 * u; x.strokeStyle = '#fff'; x.stroke(); } one(this.spot(m.s), 6 * u, 1.9, me);
   }
 }

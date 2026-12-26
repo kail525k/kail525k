@@ -155,9 +155,10 @@ function carryOver(T, turn) { trails.forEach(t => t.move(T)); spray.move(T); mar
 // 굴 안에서 다음 코스로 바꿔 끼운다. 선수도 카메라도 빛도 그대로라 바뀐 줄 모른다
 function cross() {
   const A = ahead, from = MOUTH, mA = caveMatrix(from), hA = at(from).h, old = race; ahead = null; const gone = comeIn(A);
-  const order = [0, 1, 2, 3, 4]; for (let i = 4; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [order[i], order[j]] = [order[j], order[i]]; }
-  race = newRules(START - 44).carry(old, -from, order); const by = l => order.map(j => l[j]); { const r = by(riders), t = by(trails), v = by(rivals); for (let i = 0; i < 5; i++) { riders[i] = r[i]; trails[i] = t[i]; rivals[i] = v[i]; } }
-  carryOver(caveMatrix(0).multiply(mA.invert()), at(0).h - hA); onCourse = COURSE; say(); chart.lay(); room(); $('rank').classList.add('off'); shownRank = 6;
+  // 앞 경기에 들어온 차례가 그대로 출발 줄이 된다. order: 새 번호(클수록 세다)마다 앞 경기의 몇 번째 선수인지. 잘 달린 선수가 다음에도 세지만, 이웃끼리는 가끔 뒤바뀐다
+  const line = old.order(), order = []; line.filter(q => q !== old.me).forEach((q, r) => { order[4 - r] = old.foes.indexOf(q); }); for (let i = 0; i < 4; i++) if (Math.random() < .3) [order[i], order[i + 1]] = [order[i + 1], order[i]]; cup.grid = line.map(q => q === old.me ? -1 : order.indexOf(old.foes.indexOf(q)));
+  race = newRules(START - 44).carry(old, -from, order); ghost.meet(race); const by = l => order.map(j => l[j]); { const r = by(riders), t = by(trails), v = by(rivals); for (let i = 0; i < 5; i++) { riders[i] = r[i]; trails[i] = t[i]; rivals[i] = v[i]; } }
+  carryOver(caveMatrix(0).multiply(mA.invert()), at(0).h - hA); onCourse = COURSE; say(); chart.lay(); room(); $('rank').classList.add('off'); ranked();
   if (!roomy) lateJobs.push({ n: 12, f: () => { gone.traffic.free(); gone.world.free(); } });
 }
 // 다음 코스가 아직 덜 지어졌으면 굴이 그만큼 길어진다: 똑같이 생긴 자리로 조용히 되돌린다
