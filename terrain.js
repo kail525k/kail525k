@@ -84,6 +84,7 @@ function earthy(m, kind, T) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW,vG;\n#ifdef LAND\nattribute float ex;varying float vE;\n#else\nattribute vec2 own;varying vec2 vO;\n#endif').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position;vG=normal;\n#ifdef LAND\nvE=ex;\n#else\nvO=own;\n#endif');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vW,vG;uniform sampler2D snowA,snowB,snowC,rockN,rockC;uniform vec3 bare,stone;
+      vec4 rove(vec2 p,float k){float i=floor(k);return mix(texture2D(rockN,p+sin(vec2(3.17,7.31)*(i+1.))),texture2D(rockN,p+sin(vec2(3.17,7.31)*(i+2.))),smoothstep(.22,.78,k-i));}
       #ifdef LAND
       varying float vE;
       #else
@@ -102,8 +103,8 @@ function earthy(m, kind, T) {
           float nr=smoothstep(80.,14.,d);vec4 a=texture2D(snowA,vW.xz/3.1);g+=(a.xy-.5)*1.25*nr;gl=.95+.10*a.z*nr;
         #endif
         col=vec3(.885,.915,.96)*(.93+.10*big)*gl;float lt=smoothstep(.50,.80,texture2D(snowB,vW.zx/5.3).a*.6+c.a*.4)*lit;col=mix(col,vec3(.27,.225,.18),lt*.42);col*=1.-.14*lit;eG=vec3(g.x,0.,g.y);
-        float st=1.-N.y;if(st>.10){vec2 q=vW.xz+vW.y*vec2(.35,.5);vec3 wp=(vec3(texture2DLodEXT(rockN,q/140.,4.).a,texture2DLodEXT(rockN,q.yx/140.+.31,4.).a,texture2DLodEXT(rockN,q/140.+vec2(.57,.23),4.).a)-.5)*vec3(13.,8.,13.),o1=vW+wp,o2=vec3(vW.x*.80-vW.z*.60,vW.y,vW.x*.60+vW.z*.80)+wp.zxy*.5;vec4 X=texture2D(rockN,o1.zy/29.),Y=texture2D(rockN,o1.xz/33.),Z=texture2D(rockN,o1.xy/29.),x2=texture2D(rockN,o2.zy/5.1),y2=texture2D(rockN,o2.xz/6.3),z2=texture2D(rockN,o2.xy/5.1);
-          vec3 r1=vec3(0.,X.y-.5,X.x-.5)*w.x+vec3(Y.x-.5,0.,Y.y-.5)*w.y+vec3(Z.x-.5,Z.y-.5,0.)*w.z,r2=vec3(0.,x2.y-.5,x2.x-.5)*w.x+vec3(y2.x-.5,0.,y2.y-.5)*w.y+vec3(z2.x-.5,z2.y-.5,0.)*w.z;float h=X.z*w.x+Y.z*w.y+Z.z*w.z,h2=x2.z*w.x+y2.z*w.y+z2.z*w.z,e=st+(h-.5)*.30+(h2-.5)*.22*md+(big-.5)*.30+wp.y*.034,rk=smoothstep(bare.x,bare.y,e)*(1.-.70*smoothstep(.50,.72,h*.45+h2*.55+(N.y-.62)*.5));
+        float st=1.-N.y;if(st>.10){vec2 q=vW.xz+vW.y*vec2(.35,.5);vec3 nb=vec3(texture2DLodEXT(rockN,q/140.,4.).a,texture2DLodEXT(rockN,q.yx/140.+.31,4.).a,texture2DLodEXT(rockN,q/140.+vec2(.57,.23),4.).a),wp=(nb-.5)*vec3(13.,8.,13.);float kb=(nb.x+nb.y)*7.;vec3 o1=vW+wp,o2=vec3(vW.x*.80-vW.z*.60,vW.y,vW.x*.60+vW.z*.80)+wp.zxy*.5;vec4 X=texture2D(rockN,o1.zy/29.),Y=texture2D(rockN,o1.xz/33.),Z=texture2D(rockN,o1.xy/29.),x2=rove(o2.zy/5.1,kb),y2=rove(o2.xz/6.3,kb),z2=rove(o2.xy/5.1,kb);
+          vec3 r1=vec3(0.,X.y-.5,X.x-.5)*w.x+vec3(Y.x-.5,0.,Y.y-.5)*w.y+vec3(Z.x-.5,Z.y-.5,0.)*w.z,r2=vec3(0.,x2.y-.5,x2.x-.5)*w.x+vec3(y2.x-.5,0.,y2.y-.5)*w.y+vec3(z2.x-.5,z2.y-.5,0.)*w.z;float h=X.z*w.x+Y.z*w.y+Z.z*w.z,h2=x2.z*w.x+y2.z*w.y+z2.z*w.z,e=st+(h-.5)*.30+(h2-.5)*.22*md+(big-.5)*.30+wp.y*.034,rk=smoothstep(bare.x,bare.y,e)*(1.-.78*smoothstep(.56,.74,h*.74+h2*.34+(N.y-.52)*.72+(nb.y-.5)*.62));
           vec3 sc=texture2D(rockC,(vW.xz+vW.y*vec2(.6,.4))/4.7).rgb;col=mix(col,mix(vec3(dot(sc,vec3(.333))),sc,.22)*stone*(.45+1.3*h2),rk);eG=mix(eG,r1*2.6+r2*1.9*smoothstep(260.,40.,d),rk);}
       }
       #ifdef LAND

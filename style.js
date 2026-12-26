@@ -101,6 +101,7 @@ function clearLeg(sh, u, w, a0, f0, hip, kn, an, o, hips) {
 const D4 = (...a) => a.map(x => x * D2R), FOLD4 = D4(24, 9, 94, 42), LOAD4 = D4(6, 22, 112, 40), PRESS4 = D4(24, 44, 66, 6), CATCH4 = D4(20, 40, 22, 6), OPEN4 = D4(-40, 40, 30, 0), EVEN4 = D4(-6, 28, 38, 4), COAST4 = [D4(-10, 36, 24, 0), D4(3, 23, 34, 12)];
 const SPELL = { step: [.11, .22, .62], back: [.11, .20, .58], reel: [.14, .48, 1.15], trip: [.14, .42, 1.10], save: [.14, .54, 1.22] }; // 휘청임이 올라오고, 머물고, 돌아오는 때(초)
 const mix4 = (A, B, t) => A.map((x, m) => mix(x, B[m], t));
+const hush = (d, c, L) => d * (1 - c) + c * L * (1 - Math.exp(-d / L));
 function jostle(k, st, dt) {
   const J = st.jos ??= { near: [0, 0], load: [0, 0], press: [0, 0], arm: [0, 0], wide: [0, 0], bal: 0, big: 0, o: 1, W: 0, t: 9, T: SPELL.step, pt: 9, pi: 0, wind: .2, off: 0, co: 0, rest: 0, peek: 0, calm: 0, src: k.act }, live_ = k.down <= 0 && !k.done ? 1 : 0;
   if (k.act && k.act !== J.src) { J.src = k.act; const n = k.act.n; if (SPELL[n]) { J.t = 0; J.T = SPELL[n]; J.W = k.act.W * (n === 'step' ? .85 : n === 'back' ? .6 : 1); J.o = k.act.o || 1; J.big = k.tot > SHAKY ? 1 : 0; } else if (n === 'shove') { J.pt = 0; J.pi = k.act.mir ? 1 : 0; J.wind = (SHOVE_AT - k.act.t) / k.act.r; } }
@@ -119,8 +120,8 @@ function jostle(k, st, dt) {
 // 네 각도 위에 겹친다. 팔은 늘 몸 옆을 지나 오가므로 몸통을 뚫지 않는다
 function jostleArm(A4, J, i, st) {
   const o = i ? 1 : -1, n = J.near[i], wob = m => drift((st.tt || 0) * m, 61 + i);
-  if (J.calm > .002 && A4[0] < -.75) A4 = [-.75 + (A4[0] + .75) * (1 - .80 * J.calm), A4[1], A4[2] + .22 * J.calm, A4[3]]; // 몸이 닿아 있을 때는 바깥팔도 뒤로 낮게만, 가슴을 가로지르지 않고 흔든다
-  if (J.calm > .002) A4 = [A4[0] > .22 ? .22 + (A4[0] - .22) * (1 - .65 * J.calm) : A4[0], A4[1], Math.min(A4[2], mix(A4[2], 1.30, J.calm)), A4[3] * (1 - .55 * J.calm)];
+  // 몸이 닿아 있을 때는 바깥팔도 뒤로 낮게만, 가슴을 가로지르지 않고 흔든다. 끝에 다다를수록 부드럽게 느려진다
+  if (J.calm > .002) { const c = J.calm, bk = Math.max(0, -.70 - A4[0]), fw = Math.max(0, A4[0] - .18), bd = Math.max(0, A4[2] - 1.15); A4 = [A4[0] + bk - hush(bk, c * .92, .44) - fw + hush(fw, c * .80, .26), A4[1], A4[2] - bd + hush(bd, c * .85, .20) + .24 * c * sst(0, .9, bk), A4[3] * (1 - .55 * c)]; }
   if (n > .002) A4 = mix4(A4, FOLD4, n * .80 * (1 - J.bal * .55));
   if (J.load[i] > .002) A4 = mix4(A4, LOAD4, J.load[i]); if (J.press[i] > .002) A4 = mix4(A4, PRESS4, J.press[i]);
   if (J.bal > .002) { const x = J.tip * o, B = mix4(EVEN4, x > 0 ? CATCH4 : OPEN4, sst(0, .85, Math.abs(x))); B[0] += .06 * wob(1.3); B[1] += .05 * wob(1.7); A4 = mix4(A4, B, J.bal * (o === J.o ? 1 : 1 - .80 * n)); } // 기우는 쪽 손은 앞으로 낮게 얼음을 향하고, 반대쪽 팔은 뒤로 벌려 균형을 잡는다. 몸이 되돌아오면 두 팔이 자리를 바꾼다
