@@ -1,6 +1,6 @@
 // 내 기록 유령: 가장 빨랐던 내가 얼음으로 된 몸으로 옆에서 같이 달린다. 도전 링크로 들어왔을 때는 친구가 그 자리에 선다
 // 적어 둔 길(run.js)에서 자리와 빠르기를 읽고, 몸의 기울기와 발놀림은 road.js 의 선수와 같은 식으로 다시 만든다
-const HOME_URL = 'https://korea-daegwallyeong.vercel.app/', GHOST_U = { gA: { value: 0 }, gC: { value: new THREE.Color(.008, .25, .43) }, caveM: CAVE_U.m, caveE: CAVE_U.e };
+const HOME_URL = 'https://speed-skating-downhill.vercel.app/', GHOST_U = { gA: { value: 0 }, gC: { value: new THREE.Color(.008, .25, .43) }, caveM: CAVE_U.m, caveE: CAVE_U.e };
 const runs = (() => { try { return JSON.parse(localStorage.getItem('dgr-runs')) || {}; } catch (e) { return {}; } })(), keepRuns = () => { try { localStorage.setItem('dgr-runs', JSON.stringify(runs)); } catch (e) { } };
 // 얼음 몸: 가운데는 비치고 가장자리는 하얗게 빛난다
 const glass = skin => { const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .13, metalness: 0, normalMap: skin ? SHARED.nrm : null, envMapIntensity: 1.1, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ZeroFactor }); if (skin) m.normalScale.set(.6, .6);

@@ -125,7 +125,7 @@ class Ahead {
   // live: 아직 화면에 올리지 않은 코스가 아니라 지금 장면 전체(선수, 눈가루까지)를 데울 때
   *heat(live) {
     const W = this.world, F = W.far, room = live ? scene : this.room, all = [], was = [], tex = new Set(), seen = new Set(), waits = [], P = LOOK.probe ??= new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType, samples: 4 }); if (!live) { room.add(W.root); room.environment = W.env; room.fog = W.fog; } room.updateMatrixWorld(true); W.sun.shadow.autoUpdate = false; W.sun.shadow.needsUpdate = true;
-    const aim = on => { if (film.on) { ren.setRenderTarget(on ? P : null); return; } ren.setRenderTarget(null); ren.setScissorTest(on); if (on) ren.setScissor(0, 0, 2, 2); };
+    const aim = on => ren.setRenderTarget(on ? P : null);
     // 모두 보이게 해 두고, 그릴 것만 층(layers)으로 골라 하나씩 그린다
     for (const [sc, top] of [[room, live ? scene : W.root], [F.scene, F.scene]]) top.traverse(q => { was.push([q, q.visible, q.layers.mask, q.frustumCulled]); if (!(q.isMesh || q.isLine || q.isPoints || q.isSprite)) return; all.push([sc, q, q.layers.mask]); for (const m of [].concat(q.material)) for (const k in m) if (m[k]?.isTexture) tex.add(m[k]); });
     const back = () => { for (const [q, v, l, c] of was) { q.visible = v; q.layers.mask = l; q.frustumCulled = c; } W.sun.shadow.autoUpdate = true; }, bare = () => { for (const [q] of was) { q.visible = true; q.frustumCulled = false; } for (const a of all) a[1].layers.mask = 0; W.sun.shadow.autoUpdate = false; };
@@ -158,7 +158,7 @@ function cross() {
   // 앞 경기에 들어온 차례가 그대로 출발 줄이 된다. order: 새 번호(클수록 세다)마다 앞 경기의 몇 번째 선수인지. 잘 달린 선수가 다음에도 세지만, 이웃끼리는 가끔 뒤바뀐다
   const line = old.order(), order = []; line.filter(q => q !== old.me).forEach((q, r) => { order[4 - r] = old.foes.indexOf(q); }); for (let i = 0; i < 4; i++) if (Math.random() < .3) [order[i], order[i + 1]] = [order[i + 1], order[i]]; cup.grid = line.map(q => q === old.me ? -1 : order.indexOf(old.foes.indexOf(q)));
   race = newRules(START - 44).carry(old, -from, order); ghost.meet(race); const by = l => order.map(j => l[j]); { const r = by(riders), t = by(trails), v = by(rivals); for (let i = 0; i < 5; i++) { riders[i] = r[i]; trails[i] = t[i]; rivals[i] = v[i]; } }
-  carryOver(caveMatrix(0).multiply(mA.invert()), at(0).h - hA); onCourse = COURSE; say(); chart.lay(); room(); $('rank').classList.add('off'); ranked();
+  carryOver(caveMatrix(0).multiply(mA.invert()), at(0).h - hA); if (!rec) clarity.lift(); onCourse = COURSE; say(); chart.lay(); room(); $('rank').classList.add('off'); ranked();
   if (!roomy) lateJobs.push({ n: 12, f: () => { gone.traffic.free(); gone.world.free(); } });
 }
 // 다음 코스가 아직 덜 지어졌으면 굴이 그만큼 길어진다: 똑같이 생긴 자리로 조용히 되돌린다
@@ -180,6 +180,6 @@ const beat = { list: [], text: 'no change of course yet', el: null, cpu: 0 };
 function gauge(ms) {
   const m = race.me, on = !!m.done || race.tour && !race.began, L = beat.list; if (on) L.push([ms, ahead ? ahead.stage : 'swap', Math.round(m.done ? m.s - FINISH : m.s - START), beat.cpu]);
   else if (L.length) { if (L.length > 120) { const d = L.map(q => q[0]).sort((a, b) => a - b), cpu = L.map(q => q[3]).sort((a, b) => a - b), top = [...L].sort((a, b) => b[0] - a[0]).slice(0, 3); beat.text = `into ${PLACE[COURSE]}: ${L.length} frames, typical ${d[d.length >> 1].toFixed(1)} ms (cpu ${cpu[cpu.length >> 1].toFixed(1)}, most ${cpu.at(-1).toFixed(0)}), 99% under ${d[d.length * .99 | 0].toFixed(1)}, over 25 ms: ${d.filter(x => x > 25).length}, longest ${top.map(q => `${q[0].toFixed(0)} (${q[1]} ${q[2]} m, cpu ${q[3].toFixed(0)})`).join(', ')}`; } L.length = 0; }
-  if (beat.el && !beat.el.hidden) beat.el.textContent = `${ms.toFixed(1)} ms · ${beat.text}`;
+  if (beat.el && !beat.el.hidden) beat.el.textContent = `${ms.toFixed(1)} ms · ${clarity.t ? (1 / clarity.t).toFixed(0) : '..'} fps, sharpness ${ratio.toFixed(2)} (step ${clarity.at} of ${clarity.L.length - 1}) · ${beat.text}`;
 }
 addEventListener('keydown', e => { if (e.code !== 'KeyF' || !e.shiftKey || e.repeat) return; const q = beat.el ??= Object.assign(document.createElement('div'), { hidden: true, lang: 'en' }); if (!q.isConnected) { q.style.cssText = 'position:fixed;left:50%;bottom:6px;transform:translateX(-50%);max-width:92vw;padding:4px 10px;border-radius:6px;background:#0b1f36cc;color:#fff;font:12px/1.4 monospace;pointer-events:none;z-index:9'; document.body.append(q); } q.hidden = !q.hidden; });

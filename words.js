@@ -1,9 +1,9 @@
-const PLACE = { kr: 'Daegwallyeong', ch: 'Furka Pass', jp: 'Shibu Pass' }, LAND = { kr: 'Korea', ch: 'Switzerland', jp: 'Japan' };
+const GAME = ['Speed Skating', 'Downhill'], PLACE = { kr: 'Daegwallyeong', ch: 'Furka Pass', jp: 'Shibu Pass' }, LAND = { kr: 'Korea', ch: 'Switzerland', jp: 'Japan' };
 // 화면에 나오는 말. 게임의 글은 모두 영어다. 두 개가 묶인 말은 [글쇠로 할 때, 손가락으로 할 때]
 const TH = r => ['st', 'nd', 'rd'][r - 1] || 'th', W = {
   load: 'Clearing the road', bad: 'The 3D view could not start. Please open this in an up-to-date Chrome or Safari.', scene: 'Ice road race. Steer with the left and right arrow keys',
   // 첫 화면
-  how: ['Choose your country, then press an arrow key to start', 'Choose your country, then tap to start'], course: 'Choose a course', team: { KOR: 'Korea', JPN: 'Japan', CHN: 'China', USA: 'USA', CAN: 'Canada', NED: 'Netherlands', ITA: 'Italy', NOR: 'Norway' },
+  how: ['Choose your country, then press an arrow key to start', 'Choose your country, then tap to start'], course: 'Choose a course', on: p => `Course: ${p}`, team: { KOR: 'Korea', JPN: 'Japan', CHN: 'China', USA: 'USA', CAN: 'Canada', NED: 'Netherlands', ITA: 'Italy', NOR: 'Norway' },
   help: [[['←', '→', 'steer'], ['↑', 'push hard, let go in bends'], ['space', 'tap to cut inside, hold to slow down']], [['R', 'start over'], ['N', 'another course'], ['C', 'film a clip'], ['H', 'hide this']]],
   // 달리는 동안
   steer: ['Steer with ← →', 'Press left or right to steer'], tipUp: ['Hold ↑ to push harder', 'Hold Push to go faster'], tipOff: ['Let go of ↑ before the bend', 'Let go of Push before the bend'], draft: ['Draft', 'Pass now'], tipSl: ['Tap SPACE to cut inside the bend', 'Tap Slide to cut inside the bend'], pad: ['Push', 'Slide'], off: 'START', dash: 'SPRINT', dashed: (n, p) => p ? `${n + TH(n)}  +${p}` : `Sprint ${n + TH(n)}`, close: 'Close!', fall: 'You fell', pass: n => `Passed ${n}`, rank: TH,
