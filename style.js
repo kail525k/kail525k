@@ -50,7 +50,7 @@ function armIn(u, w, o) { const tip = V(0, u.z, -u.y).normalize(), mid = V(-o, 0
 const PITCH = { Hips: .72, Spine: .88, Spine1: 1, Spine2: 1.06, Neck: .62 }, CURL = { Hips: -.9, Spine: -.4, Spine1: .35, Spine2: 1, Neck: .9 }, WRING = { Spine: .22, Spine1: .60, Spine2: 1 };
 const byX = a => new THREE.Quaternion(Math.sin(a / 2), 0, 0, Math.cos(a / 2));
 // live()가 부른다. Q: 뼈마다의 회전(세상 기준), d: 질주(0~1), c: 굽이(0~1). 돌려주는 값: 손이 등에 얹혀 있는 정도 [왼, 오]
-function wearStyle(Q, sty, st, { ph, d, c, dir, side, tilt, f, dt, lean: bent = 0 }) {
+function wearStyle(Q, sty, st, { ph, d, c, dir, side, tilt, f, dt, lean: bent = 0, jo }) {
   // 나라를 바꾸면 버릇도 0.6초에 걸쳐 넘어간다
   if (st.s1 !== sty) { st.s0 = st.s1 ?? sty; st.s1 = sty; st.sm = st.s0 === sty ? 1 : 0; } st.sm = Math.min(1, st.sm + dt / .6); const se = sst(0, 1, st.sm), S = {}; for (const n of ['pitch', 'round', 'sit', 'head', 'twist', 'lift']) S[n] = mix(st.s0[n], sty[n], se);
   const q = n => Q[MI[n]], keep = 1 - f, left = mix(st.s0.arms - 1, sty.arms - 1, se),  a0 = ph + .25 + (dir > 0 ? .5 : 0); // 오른다리를 끝까지 민 순간이 표의 .75
@@ -72,13 +72,14 @@ function wearStyle(Q, sty, st, { ph, d, c, dir, side, tilt, f, dt, lean: bent = 
   const lean = roll(-side * Math.abs(MV.bend.lean) * c * .95 - .26 * Math.tanh(tilt * 3.1) * (1 - c)), flat = lean.clone().invert(), S1 = q('Spine1'), T = q('Spine2'), X = {}; // 굽이의 표는 몸이 이미 기울어 있다: 팔도 몸과 함께 기운다. 곧은 길에서는 몸이 기울어도 팔은 거의 곧게 앞뒤로 흔든다
   X.Hips = V(0, 0, 0); for (const [n, p] of [['Spine', 'Hips'], ['Spine1', 'Spine'], ['Spine2', 'Spine1']]) X[n] = sub(REST[n], REST[p]).applyQuaternion(q(p)).add(X[p]);
   [['Left', -1], ['Right', 1]].forEach(([s, o], i) => {
-    const b = back[i], W = Math.max(1 - sst(.55, 1, b), sst(0, .5, d)) * keep; if (W <= 0) { if (st.sj) st.sj[i] = null; return; } const n0 = sub(REST[s + 'ForeArm'], REST[s + 'Arm']), f0 = sub(REST[s + 'Hand'], REST[s + 'ForeArm']), r = sst(0, 1, b); const at = i ? a0 : a0 + .5; let A4 = armAt(sty, at, 13 * c), C = null; if (se < 1) { const B4 = armAt(st.s0, at, 13 * c); A4 = A4.map((x, m) => mix(B4[m], x, se)); }
+    const b = back[i], ja = jo.arm[i], W = Math.max(1 - sst(.55, 1, b), sst(0, .5, d), sst(0, .22, ja)) * keep; if (W <= 0) { if (st.sj) st.sj[i] = null; return; } const n0 = sub(REST[s + 'ForeArm'], REST[s + 'Arm']), f0 = sub(REST[s + 'Hand'], REST[s + 'ForeArm']), r = sst(0, 1, b); const at = i ? a0 : a0 + .5; let A4 = armAt(sty, at, 13 * c), C = null; if (se < 1) { const B4 = armAt(st.s0, at, 13 * c); A4 = A4.map((x, m) => mix(B4[m], x, se)); }
     const sh_ = () => sub(REST[s + 'Arm'], REST[s + 'Shoulder']).applyQuaternion(q(s + 'Shoulder')).add(sub(REST[s + 'Shoulder'], REST.Spine2).applyQuaternion(T)).add(X.Spine2);
     if (far_[i] > .002) { const hi = mix(st.s0.high, sty.high, se), B4 = armAt(BENDARM, at, 0); if (B4[0] < 0) B4[0] *= hi; A4 = A4.map((x, m) => mix(x, B4[m], far_[i] * .92)); }
     if (low_[i] > .002) { const S0 = sh_(), n = V(0, 1, 0).applyQuaternion(roll(-tilt)), foot = Math.min(...['Left', 'Right'].map(z => sub(REST[z + 'UpLeg'], REST.Hips).applyQuaternion(q('Hips')).add(sub(REST[z + 'Leg'], REST[z + 'UpLeg']).applyQuaternion(q(z + 'UpLeg'))).add(sub(REST[z + 'Foot'], REST[z + 'Leg']).applyQuaternion(q(z + 'Leg'))).dot(n))) - .115, { g, pole } = kneeHand(o, at + .5, S0, n, S0.dot(n) - foot), el = midJoint(S0, g, n0.length(), f0.length(), pole), B4 = armIn(sub(el, S0).normalize().applyQuaternion(flat), sub(g, el).normalize().applyQuaternion(flat), o), k = sst(0, .8, low_[i]); A4 = A4.map((x, m) => mix(x, B4[m], k)); }
     const bone = u => { const arc = new THREE.Quaternion().setFromUnitVectors(n0.clone().normalize().applyQuaternion(T), u); return new THREE.Quaternion().slerp(arc, .20).multiply(T); };
     if (r > .002) { const g = V(o * .052, i ? 1.085 : 1.045, i ? .158 : .118).sub(REST.Spine1).applyQuaternion(S1).add(X.Spine1), sh = sub(REST[s + 'Arm'], REST[s + 'Shoulder']).applyQuaternion(q(s + 'Shoulder')).add(sub(REST[s + 'Shoulder'], REST.Spine2).applyQuaternion(T)).add(X.Spine2), el = midJoint(sh, g, n0.length(), f0.length(), V(o, -.05, .25).applyQuaternion(T)), B4 = armIn(sub(el, sh).normalize().applyQuaternion(flat), sub(g, el).normalize().applyQuaternion(flat), o); A4 = A4.map((x, m) => mix(x, B4[m], r)); }
-    const { u, w: v, pole, low } = armOut(A4, o); for (const x of [u, v, pole, low]) x.applyQuaternion(lean); C = bone(u); const A = turnTo(n0, BACK, u, pole), F = turnTo(f0, BACK, v, low), H = F.clone(); if (r > .002) H.slerp(turnTo(V(o * .57, -.80, -.19), V(-o * .78, -.60, .16), V(-o, .10, .06).applyQuaternion(S1), V(0, .15, 1).applyQuaternion(S1)), r);
+    if (ja > .002 || jo.calm > .002) A4 = jostleArm(A4, jo, i, st);
+    const { u, w: v, pole, low } = armOut(A4, o); for (const x of [u, v, pole, low]) x.applyQuaternion(lean); C = bone(u); const A = turnTo(n0, BACK, u, pole), F = turnTo(f0, BACK, v, low), H = F.clone(); if (r > .002) H.slerp(turnTo(V(o * .57, -.80, -.19), V(-o * .78, -.60, .16), V(-o, .10, .06).applyQuaternion(S1), V(0, .15, 1).applyQuaternion(S1)), r * (1 - sst(.1, .7, ja)));
     const J = (st.sj ??= [null, null])[i] ??= {}, rel = (x, y) => y.clone().invert().multiply(x), old = ['Shoulder', 'Arm', 'ForeArm', 'Hand'].map(n => q(s + n).clone()), up0 = [T, old[0], old[1], old[2]], now = [C, A, F, H], up1 = [T, C, A, F]; let P = T.clone();
     ['Shoulder', 'Arm', 'ForeArm', 'Hand'].forEach((n, m) => { P = P.clone().multiply(steady(J, m, rel(old[m], up0[m]), rel(now[m], up1[m]), W)); q(s + n).copy(P); });
   });
@@ -93,4 +94,36 @@ function closest(a, b, c, d) {
 // 늘어뜨린 팔이 같은 쪽 다리를 파고들지 않게: 모자라는 만큼 어깨에서 밖으로 벌릴 각도
 function clearLeg(sh, u, w, a0, f0, hip, kn, an, o, hips) {
   const e = a0.clone().applyQuaternion(u).add(sh), f = f0.clone().applyQuaternion(w), m = e.clone().addScaledVector(f, 1.36), lat = V(o, 0, 0).applyQuaternion(hips), gap = (c, d, R) => { const [p, q] = closest(e, m, c, d), x = lat.dot(sub(p, q)), len = Math.hypot(p.x - sh.x, p.y - sh.y); g = p.distanceTo(q); return (x < 0 ? (R + g) * (1 - sst(.3, .9, g / R)) : R - g) / Math.max(.25, len) * sst(.10, .28, p.distanceTo(sh)); }, n = Math.max(gap(hip, kn, .140), gap(kn, an, .108)); return Math.min(.5, Math.log(1 + Math.exp(n * 40)) / 40);
+}
+
+// ---------- 몸싸움과 결승 뒤. 느린 화면의 실제 경기(2018 매스스타트 결승, 쇼트트랙 추월)에서 옮겼다
+// 선수는 부딪혀도 일어서지 않는다: 낮은 자세 그대로 어깨와 옆구리로 버티고, 가까운 팔은 가슴 앞으로 접는다. 밀 때는 팔꿈치를 펴며 손으로 상대의 위팔을 누른다(손은 제 어깨보다 낮다). 밀린 사람은 먼 쪽 팔을 낮게 벌리고 그쪽 발을 넓게 딛는다
+const D4 = (...a) => a.map(x => x * D2R), FOLD4 = D4(24, 9, 94, 42), LOAD4 = D4(6, 22, 112, 40), PRESS4 = D4(24, 44, 66, 6), CATCH4 = D4(20, 40, 22, 6), OPEN4 = D4(-40, 40, 30, 0), EVEN4 = D4(-6, 28, 38, 4), COAST4 = [D4(-10, 36, 24, 0), D4(3, 23, 34, 12)];
+const SPELL = { step: [.11, .22, .62], back: [.11, .20, .58], reel: [.14, .48, 1.15], trip: [.14, .42, 1.10], save: [.14, .54, 1.22] }; // 휘청임이 올라오고, 머물고, 돌아오는 때(초)
+const mix4 = (A, B, t) => A.map((x, m) => mix(x, B[m], t));
+function jostle(k, st, dt) {
+  const J = st.jos ??= { near: [0, 0], load: [0, 0], press: [0, 0], arm: [0, 0], wide: [0, 0], bal: 0, big: 0, o: 1, W: 0, t: 9, T: SPELL.step, pt: 9, pi: 0, wind: .2, off: 0, co: 0, rest: 0, peek: 0, calm: 0, src: k.act }, live_ = k.down <= 0 && !k.done ? 1 : 0;
+  if (k.act && k.act !== J.src) { J.src = k.act; const n = k.act.n; if (SPELL[n]) { J.t = 0; J.T = SPELL[n]; J.W = k.act.W * (n === 'step' ? .85 : n === 'back' ? .6 : 1); J.o = k.act.o || 1; J.big = k.tot > SHAKY ? 1 : 0; } else if (n === 'shove') { J.pt = 0; J.pi = k.act.mir ? 1 : 0; J.wind = (SHOVE_AT - k.act.t) / k.act.r; } }
+  J.t += dt; J.pt += dt; J.tip = ease(J.tip || 0, clamp(k.sway / .26, -1, 1) + J.big * J.o * .75 * Math.exp(-J.t / .75) * Math.sin(J.t * 8.6), 13, dt); const T = J.T, w = J.wind, held = k.tot > SHAKY ? .95 : 0;
+  J.bal = ease(J.bal, live_ * Math.max(J.W * sst(0, T[0], J.t) * (1 - sst(T[1], T[2], J.t)), held), 22, dt); if (J.bal < .02) J.big = 0;
+  const l = live_ * sst(0, w * .7, J.pt) * (1 - sst(w - .08, w + .02, J.pt)), p = live_ * sst(w - .10, w + .04, J.pt) * (1 - sst(w + .20, w + .52, J.pt)), po = J.pi ? 1 : -1;
+  for (const i of [0, 1]) { const o = i ? 1 : -1, n = live_ * sst(.08, .95, k.reach[i]) * (k.dir === o ? 1 - .92 * k.hand * k.turn : 1); J.near[i] = ease(J.near[i], n, n > J.near[i] ? 9 : 4.5, dt); J.load[i] = J.pi === i ? l : 0; J.press[i] = J.pi === i ? p : 0; }
+  const cl = Math.max(J.near[0], J.near[1], l, p); J.calm = ease(J.calm, cl, cl > J.calm ? 12 : 3, dt);
+  // 결승 뒤: 1등은 조금 더 오래, 조금 더 세우고 미끄러지며 옆을 돌아본다. 나머지는 곧 무릎을 짚는다
+  J.off = k.done ? J.off + dt : 0; J.first = k.place === 1; const c = k.done && J.off < (J.first ? 3.2 : 1.1) ? 1 : 0, r = k.done && J.off > (J.first ? 2.9 : .9) && J.off < 6.8 ? 1 : 0;
+  J.co = ease(J.co, c, c ? 2.6 : 2.2, dt); J.rest = ease(J.rest, r, 2.2, dt); J.peek = J.first ? sst(.55, 1.15, J.off) * (1 - sst(2.0, 2.8, J.off)) * (k.peek || 1) : 0; J.look = ease(J.look || 0, .34 * Math.max(l, p) * po + .13 * (J.near[1] - J.near[0]) * live_, 7, dt);
+  J.up = .30 * J.bal * (J.big ? 1.25 : 1) - .10 * J.calm * (1 - J.bal) + J.co * (J.first ? .74 : .46) + J.rest * .20; J.lean = .13 * J.big * J.bal * J.o * Math.exp(-J.t / .75) * Math.sin(J.t * 8.6) + (.105 * p - .035 * l) * po + .030 * (J.near[1] - J.near[0]) * (1 - J.bal); J.yaw = (.15 * p - .08 * l) * po;
+  for (const i of [0, 1]) { const o = i ? 1 : -1; J.wide[i] = Math.max(J.bal * (o === J.o ? 1 : .30), p * (o === po ? .10 : .55)); J.arm[i] = Math.max(J.near[i] * .9, J.load[i], J.press[i], J.bal, J.co, J.rest); }
+  return J;
+}
+// 네 각도 위에 겹친다. 팔은 늘 몸 옆을 지나 오가므로 몸통을 뚫지 않는다
+function jostleArm(A4, J, i, st) {
+  const o = i ? 1 : -1, n = J.near[i], wob = m => drift((st.tt || 0) * m, 61 + i);
+  if (J.calm > .002 && A4[0] < -.75) A4 = [-.75 + (A4[0] + .75) * (1 - .80 * J.calm), A4[1], A4[2] + .22 * J.calm, A4[3]]; // 몸이 닿아 있을 때는 바깥팔도 뒤로 낮게만, 가슴을 가로지르지 않고 흔든다
+  if (J.calm > .002) A4 = [A4[0] > .22 ? .22 + (A4[0] - .22) * (1 - .65 * J.calm) : A4[0], A4[1], Math.min(A4[2], mix(A4[2], 1.30, J.calm)), A4[3] * (1 - .55 * J.calm)];
+  if (n > .002) A4 = mix4(A4, FOLD4, n * .80 * (1 - J.bal * .55));
+  if (J.load[i] > .002) A4 = mix4(A4, LOAD4, J.load[i]); if (J.press[i] > .002) A4 = mix4(A4, PRESS4, J.press[i]);
+  if (J.bal > .002) { const x = J.tip * o, B = mix4(EVEN4, x > 0 ? CATCH4 : OPEN4, sst(0, .85, Math.abs(x))); B[0] += .06 * wob(1.3); B[1] += .05 * wob(1.7); A4 = mix4(A4, B, J.bal * (o === J.o ? 1 : 1 - .80 * n)); } // 기우는 쪽 손은 앞으로 낮게 얼음을 향하고, 반대쪽 팔은 뒤로 벌려 균형을 잡는다. 몸이 되돌아오면 두 팔이 자리를 바꾼다
+  if (J.co > .002) { const B = [...COAST4[i]]; B[0] += .05 * wob(.55); B[1] += .05 * wob(.7); B[2] += .06 * wob(.6); A4 = mix4(A4, B, J.co); }
+  return A4;
 }
